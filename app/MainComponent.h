@@ -89,7 +89,7 @@ namespace swtd::r3w1nd
 
        #if R3W1ND_SELFTEST
         int shotFrames = 0;
-        bool shotSaved = false;
+        bool shotSaved = false, shotZoomed = false;
        #endif
     };
 }

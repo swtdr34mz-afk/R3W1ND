@@ -452,7 +452,7 @@ namespace swtd::r3w1nd
         const bool noTakes = engine.takes().empty();
         drawCard (g, tapeCard.toFloat(), TR ("Tape") + dot + TR ("every input, always recording"),
                   lanes.hasSelection() ? TR ("Esc clears the selection")
-                                       : (noTakes ? TR ("Drag across the tape to save an exact part") : TR ("Click a name to rename it")));
+                                       : (noTakes ? TR ("Drag across the tape to save an exact part") : TR ("Mouse wheel: zoom · Shift + wheel: back in time")));
         drawCard (g, saveCard.toFloat(), TR ("Save"), TR ("S or space"));
         drawLabel (g, TR ("How much"), howMuchArea);
         drawCard (g, reelCard.toFloat(), TR ("Tape length"), TRF ("{0} min back", engine.bufferMinutes()));
@@ -657,6 +657,9 @@ namespace swtd::r3w1nd
                 shotFrames = 30;
             }
             if (shotFrames == 40 && juce::SystemStats::getEnvironmentVariable ("R3W1ND_SHOT_RESCUE", {}).isNotEmpty()) engine.savePrevious();
+            if (shotFrames == 45 && ! shotZoomed)
+                if (const auto z = juce::SystemStats::getEnvironmentVariable ("R3W1ND_SHOT_ZOOM", {}).getDoubleValue(); z > 0)
+                    { lanes.zoomBy (z / (engine.bufferMinutes() * 60.0)); shotZoomed = true; }
             if (shotFrames == 80 && juce::SystemStats::getEnvironmentVariable ("R3W1ND_SHOT_SEL", {}).isNotEmpty())
                 lanes.select (v.total - (uint64_t) v.sampleRate * 540, v.total - (uint64_t) v.sampleRate * 380);
             if (shotFrames == 110)
@@ -679,6 +682,9 @@ namespace swtd::r3w1nd
         if (k == juce::KeyPress::spaceKey || k == juce::KeyPress::returnKey || c == 's' || c == 'S') { save(); return true; }
         if (k == juce::KeyPress::escapeKey) { lanes.clearSelection(); return true; }
         if (c >= '1' && c <= '4') { range.setSelected (c - '1', true); return true; }
+        if (c == '+' || c == '=') { lanes.zoomBy (0.5); return true; }
+        if (c == '-' || c == '_') { lanes.zoomBy (2.0); return true; }
+        if (c == '0') { lanes.zoomFit(); return true; }
         return false;
     }
 

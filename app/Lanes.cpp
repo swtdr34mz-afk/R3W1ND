@@ -57,17 +57,77 @@ namespace swtd::r3w1nd
         }
     }
 
+    double Lanes::viewSpan (const TapeView& v) const
+    {
+        const double whole = (double) v.shownFrames;
+        if (spanSec <= 0 || v.sampleRate <= 0) return whole;
+        return juce::jlimit (juce::jmin (whole, 30.0 * v.sampleRate), whole, spanSec * v.sampleRate);
+    }
+
+    double Lanes::viewEnd (const TapeView& v) const
+    {
+        if (follow) return (double) v.total;
+        const double span = viewSpan (v);
+        return juce::jlimit (juce::jmin ((double) v.total, (double) v.oldest + span), (double) v.total, pinnedEnd);
+    }
+
     double Lanes::frameAt (float x, const TapeView& v) const
     {
         const auto t = tapeArea();
-        return (double) v.total - (double) v.shownFrames + (double) (x - t.getX()) / (double) t.getWidth() * (double) v.shownFrames;
+        const double span = viewSpan (v);
+        return viewEnd (v) - span + (double) (x - t.getX()) / (double) t.getWidth() * span;
     }
 
     float Lanes::xOf (double frame, const TapeView& v) const
     {
         const auto t = tapeArea();
-        const double start = (double) v.total - (double) v.shownFrames;
-        return t.getX() + (float) ((frame - start) / juce::jmax (1.0, (double) v.shownFrames) * (double) t.getWidth());
+        const double span = viewSpan (v);
+        return t.getX() + (float) ((frame - (viewEnd (v) - span)) / juce::jmax (1.0, span) * (double) t.getWidth());
+    }
+
+    void Lanes::zoomBy (double factor, float anchorX)
+    {
+        const auto v = last;
+        if (v.sampleRate <= 0 || v.shownFrames == 0) return;
+        const auto t = tapeArea();
+        const double oldSpan = viewSpan (v);
+        const double whole = (double) v.shownFrames / v.sampleRate;
+        double secs = juce::jlimit (juce::jmin (whole, 30.0), whole, oldSpan / v.sampleRate * factor);
+        if (! follow && anchorX >= t.getX())
+        {
+            // Keep the moment under the mouse where it is.
+            const double anchor = frameAt (anchorX, v);
+            const double rel = (double) (anchorX - t.getX()) / (double) t.getWidth();
+            pinnedEnd = anchor + (1.0 - rel) * secs * v.sampleRate;
+            if (pinnedEnd >= (double) v.total) follow = true;
+        }
+        spanSec = secs >= whole - 0.5 ? 0.0 : secs;
+        if (spanSec == 0.0) follow = true;
+        repaint();
+    }
+
+    void Lanes::zoomFit() { spanSec = 0; follow = true; repaint(); }
+
+    void Lanes::pan (double fraction)
+    {
+        const auto v = last;
+        if (v.sampleRate <= 0) return;
+        const double span = viewSpan (v);
+        if (span >= (double) v.shownFrames - 1.0) return;   // the whole tape is in view: nothing to scroll
+        double end = viewEnd (v) + fraction * span;
+        if (end >= (double) v.total) { follow = true; repaint(); return; }
+        follow = false;
+        pinnedEnd = juce::jmax ((double) v.oldest + span, end);
+        repaint();
+    }
+
+    void Lanes::mouseWheelMove (const juce::MouseEvent& e, const juce::MouseWheelDetails& w)
+    {
+        const float dx = w.deltaX, dy = w.deltaY;
+        if (e.mods.isShiftDown() || std::abs (dx) > std::abs (dy))
+            pan (-(double) (std::abs (dx) > std::abs (dy) ? dx : dy) * 0.6);
+        else if (std::abs (dy) > 0.0001f)
+            zoomBy (std::pow (0.8, (double) dy * 4.0), e.position.x);
     }
 
     int Lanes::rowAt (juce::Point<float> p) const
@@ -194,7 +254,8 @@ namespace swtd::r3w1nd
             }
         }
 
-        // --- NOW: the head, where the sound arrives
+        // --- NOW: the head, where the sound arrives (only while the view follows it)
+        if (follow)
         {
             const float x = t.getRight();
             juce::ColourGradient glow (acc::accent.withAlpha (0.0f), x - 26.0f, 0, acc::accent.withAlpha (0.10f), x, 0, false);
@@ -251,39 +312,35 @@ namespace swtd::r3w1nd
     void Lanes::paintRuler (juce::Graphics& g, const TapeView& v, juce::Rectangle<float> t)
     {
         if (v.sampleRate <= 0 || v.shownFrames == 0) return;
-        const double minutesShown = (double) v.shownFrames / v.sampleRate / 60.0;
-        const int step = minutesShown > 40 ? 10 : (minutesShown > 15 ? 5 : (minutesShown > 6 ? 2 : 1));
-        const int64_t nowMs = v.unixMsOf (v.total), firstMs = nowMs - (int64_t) (minutesShown * 60000.0);
-        const int64_t stepMs = (int64_t) step * 60000;
+        const double span = viewSpan (v), end = viewEnd (v);
+        const double spanS = span / v.sampleRate;
+        static const int steps[] = { 5, 10, 15, 30, 60, 120, 300, 600, 1200 };
+        int step = 1200;
+        for (int st : steps) if (spanS / st <= 7.0) { step = st; break; }
+        const int64_t endMs = v.unixMsOf ((uint64_t) juce::jmax (0.0, end));
+        const int64_t firstMs = endMs - (int64_t) (spanS * 1000.0);
+        const int64_t stepMs = (int64_t) step * 1000;
         const float y = t.getY() - 6.0f;
 
-        for (int64_t m = (firstMs / stepMs + 1) * stepMs; m < nowMs; m += stepMs)
+        for (int64_t m = (firstMs / (stepMs / 5) + 1) * (stepMs / 5); m < endMs; m += stepMs / 5)   // small ticks
         {
-            const float x = t.getX() + (float) ((double) (m - firstMs) / (double) (nowMs - firstMs)) * t.getWidth();
-            g.setColour (borderHi);
-            g.fillRect (x, y, 1.0f, 5.0f);
-            if (x < t.getX() + 20.0f || x > t.getRight() - 56.0f) continue;
-            g.setColour (label);
-            g.setFont (fonts::mono (11.0f));
-            g.drawText (clockOf (m), juce::Rectangle<float> (x - 30, y - 17, 60, 14), juce::Justification::centred);
-        }
-        for (double back = 0; back <= (double) v.shownFrames; back += 60.0 * v.sampleRate * (step >= 5 ? 1.0 : 0.5))
-        {
-            const float x = xOf ((double) v.total - back, v);
+            const float x = t.getX() + (float) ((double) (m - firstMs) / (double) juce::jmax ((int64_t) 1, endMs - firstMs)) * t.getWidth();
             g.setColour (border);
             g.fillRect (x, y + 2.0f, 1.0f, 3.0f);
         }
-        // Takes: amber chips on the ruler.
+        // Takes: amber chips on the ruler (the clock times make room for them).
+        std::vector<juce::Rectangle<float>> takeChips;
         for (const auto& take : engine.takes())
         {
             if (take.fromPreviousSession || take.end == 0) continue;
             const float x0 = xOf ((double) take.first, v), x1 = xOf ((double) take.end, v);
-            if (x1 < t.getX()) continue;
+            if (x1 < t.getX() || x0 > t.getRight()) continue;
             const float cx0 = juce::jmax (t.getX(), x0);
             g.setColour (acc::accent.withAlpha (0.55f));
             g.fillRect (juce::Rectangle<float> (cx0, y + 1.0f, juce::jmin (t.getRight(), x1) - cx0, 2.0f));
-            auto chip = juce::Rectangle<float> (cx0, y - 18.0f, 64.0f, 16.0f);
+            auto chip = juce::Rectangle<float> (juce::jmax (cx0, t.getX() + 70.0f), y - 18.0f, 64.0f, 16.0f);
             if (chip.getRight() > t.getRight() - 80.0f) chip.setX (t.getRight() - 80.0f - chip.getWidth() - 4.0f);
+            takeChips.push_back (chip);
             g.setColour (acc::well);
             g.fillRoundedRectangle (chip, 3.0f);
             g.setColour (acc::edge);
@@ -292,14 +349,50 @@ namespace swtd::r3w1nd
             g.setFont (fonts::ui (10.0f, true).withExtraKerningFactor (0.1f));
             g.drawText (upper (TR ("Take")) + " " + juce::String (take.number).paddedLeft ('0', 2), chip, juce::Justification::centred);
         }
-        // NOW chip at the head.
+
+        for (int64_t m = (firstMs / stepMs + 1) * stepMs; m < endMs; m += stepMs)
+        {
+            const float x = t.getX() + (float) ((double) (m - firstMs) / (double) juce::jmax ((int64_t) 1, endMs - firstMs)) * t.getWidth();
+            g.setColour (borderHi);
+            g.fillRect (x, y, 1.0f, 5.0f);
+            const auto lab = juce::Rectangle<float> (x - 34, y - 17, 68, 14);
+            if (x < t.getX() + 70.0f || x > t.getRight() - 70.0f) continue;
+            bool covered = false;
+            for (auto& c : takeChips) covered = covered || c.expanded (4.0f, 0.0f).intersects (lab);
+            if (covered) continue;
+            g.setColour (label);
+            g.setFont (fonts::mono (11.0f));
+            g.drawText (clockOf (m, step < 60), lab, juce::Justification::centred);
+        }
+
+        // Zoom chip on the left: how much is in view; click it for the whole tape again.
+        {
+            g.setFont (fonts::mono (11.0f));
+            const auto txt = isZoomed() ? juce::String::fromUTF8 ("⊖ ") + lengthOf (spanS) : TR ("whole tape");
+            const float w = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), txt) + 18.0f;
+            zoomChip = juce::Rectangle<float> (w, 18.0f).withPosition (t.getX(), y - 19.0f);
+            g.setColour (isZoomed() ? key : inset);
+            g.fillRoundedRectangle (zoomChip, 4.0f);
+            g.setColour (isZoomed() ? borderHi : border);
+            g.drawRoundedRectangle (zoomChip, 4.0f, 1.0f);
+            g.setColour (isZoomed() ? text : label);
+            g.drawText (txt, zoomChip, juce::Justification::centred);
+        }
+
+        // NOW chip at the head; while scrolled back it is a button that jumps back to NOW.
         g.setFont (fonts::ui (10.5f, true).withExtraKerningFactor (0.12f));
-        const float cw = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), upper (TR ("now"))) + 18.0f;
-        auto chip = juce::Rectangle<float> (cw, 18.0f).withCentre ({ t.getRight() - cw * 0.5f, y - 10.0f });
-        g.setColour (acc::accent);
-        g.fillRoundedRectangle (chip, 4.0f);
-        g.setColour (background);
-        g.drawText (upper (TR ("now")), chip, juce::Justification::centred);
+        const auto nowTxt = follow ? upper (TR ("now")) : upper (TR ("now")) + juce::String::fromUTF8 (" ▸");
+        const float cw = juce::GlyphArrangement::getStringWidth (g.getCurrentFont(), nowTxt) + 18.0f;
+        nowChip = juce::Rectangle<float> (cw, 18.0f).withCentre ({ t.getRight() - cw * 0.5f, y - 10.0f });
+        g.setColour (follow ? acc::accent : acc::well);
+        g.fillRoundedRectangle (nowChip, 4.0f);
+        if (! follow)
+        {
+            g.setColour (acc::edge);
+            g.drawRoundedRectangle (nowChip, 4.0f, 1.0f);
+        }
+        g.setColour (follow ? background : acc::soft);
+        g.drawText (nowTxt, nowChip, juce::Justification::centred);
     }
 
     void Lanes::paintLane (juce::Graphics& g, const TapeView& v, const Row& row, bool skip, juce::Rectangle<float> t)
@@ -318,9 +411,9 @@ namespace swtd::r3w1nd
         g.fillRect (a.getX(), a.getCentreY() - 0.5f, a.getWidth(), 1.0f);
 
         // Leader: before the recording began.
-        if (v.total < v.shownFrames)
+        if (xOf (0.0, v) > a.getX())
         {
-            const float lx = xOf (0.0, v);
+            const float lx = juce::jmin (a.getRight(), xOf (0.0, v));
             auto leader = a.withRight (lx);
             g.setColour (juce::Colours::white.withAlpha (0.018f));
             g.fillRect (leader);
@@ -337,7 +430,7 @@ namespace swtd::r3w1nd
             if (take.fromPreviousSession || take.end == 0) continue;
             const float x0 = xOf ((double) take.first, v), x1 = xOf ((double) take.end, v);
             if (x1 < a.getX()) continue;
-            g.setColour (acc::accent.withAlpha (0.06f));
+            g.setColour (acc::accent.withAlpha (0.035f));
             g.fillRect (juce::Rectangle<float> (x0, a.getY(), x1 - x0, a.getHeight()));
             g.setColour (acc::accent.withAlpha (0.35f));
             g.fillRect (x0, a.getY(), 1.0f, a.getHeight());
@@ -410,6 +503,7 @@ namespace swtd::r3w1nd
         const bool onNames = e.position.x < nameW + 2.0f;
         hoverRow = onNames ? rowAt (e.position) : -1;
         hoverX = tapeArea().contains (e.position) ? e.position.x : -1.0f;
+        if (nowChip.contains (e.position) || zoomChip.contains (e.position)) { setMouseCursor (juce::MouseCursor::PointingHandCursor); repaint(); return; }
         setMouseCursor (hoverRow >= 0 ? juce::MouseCursor::PointingHandCursor
                                       : (hoverX >= 0 ? juce::MouseCursor::IBeamCursor : juce::MouseCursor::NormalCursor));
         repaint();
@@ -420,6 +514,8 @@ namespace swtd::r3w1nd
     void Lanes::mouseDown (const juce::MouseEvent& e)
     {
         const auto t = tapeArea();
+        if (nowChip.contains (e.position)) { follow = true; repaint(); return; }
+        if (zoomChip.contains (e.position)) { if (isZoomed()) zoomFit(); else zoomBy (0.25); return; }
         if (e.position.x < nameW + 2.0f || (e.mods.isPopupMenu() && rowAt (e.position) >= 0))
         {
             if (const int r = rowAt (e.position); r >= 0) showTrackMenu (r);

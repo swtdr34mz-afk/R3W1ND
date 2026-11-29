@@ -39,6 +39,8 @@ Spoken "rewind". Free, offline, no account, no tracking. Windows 10/11, macOS 11
 
 Same layout as BR41NROD. Header: how much is on the tape, inputs, free disk space, REC. Left: the tape, one lane per
 input, the newest sound at *NOW* on the right, clock times above it; hover to see the time, drag to select.
+**Zoom** with the mouse wheel (or + / −, 0 = whole tape) down to 30 seconds; **Shift + wheel** (or sideways on a
+trackpad) goes back in time, *NOW ▸* jumps back to the live end.
 Right: the amber **SAVE** key with *HOW MUCH*, the turning reels with the tape length, your takes, and the options.
 
 ## Languages

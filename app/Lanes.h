@@ -19,6 +19,13 @@ namespace swtd::r3w1nd
         void mouseDoubleClick (const juce::MouseEvent&) override;
         void mouseMove (const juce::MouseEvent&) override;
         void mouseExit (const juce::MouseEvent&) override;
+        void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override;
+
+        // Zoom: the mouse wheel, or the keys + / - / 0 (whole tape). The right edge follows NOW until you
+        // scroll back in time (shift + wheel or sideways on a trackpad).
+        void zoomBy (double factor, float anchorX = -1.0f);
+        void zoomFit();
+        bool isZoomed() const { return spanSec > 0 || ! follow; }
 
         void tick();   // ~30x per second
         float level (int c) const { return c >= 0 && c < (int) levels.size() ? levels[(size_t) c] : 0.0f; }
@@ -36,6 +43,9 @@ namespace swtd::r3w1nd
         struct Row { int first, count; juce::Rectangle<float> area; };
         void layoutRows (const TapeView&);
         juce::Rectangle<float> tapeArea() const;
+        double viewEnd (const TapeView&) const;
+        double viewSpan (const TapeView&) const;
+        void pan (double fraction);
         double frameAt (float x, const TapeView&) const;
         float xOf (double frame, const TapeView&) const;
         int rowAt (juce::Point<float>) const;
@@ -51,5 +61,9 @@ namespace swtd::r3w1nd
         double dragAnchor = -1;
         int hoverRow = -1;
         float hoverX = -1;
+        double spanSec = 0;          // 0 = the whole tape
+        bool follow = true;          // the right edge is NOW
+        double pinnedEnd = 0;        // right edge (frame) while scrolled back
+        juce::Rectangle<float> nowChip, zoomChip;
     };
 }
