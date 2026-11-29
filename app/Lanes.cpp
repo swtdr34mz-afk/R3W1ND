@@ -378,35 +378,31 @@ namespace swtd::r3w1nd
             }
             if (firstX < 0) continue;
 
-            // Smooth it a touch so the outline is calm, then build a symmetric shape.
-            std::vector<float> sm ((size_t) px, 0.0f);
-            float prev = env[(size_t) firstX];
-            for (int x = firstX; x < px; ++x)
-            {
-                const float nx = x + 1 < px ? env[(size_t) x + 1] : env[(size_t) x];
-                sm[(size_t) x] = juce::jmax (env[(size_t) x] * 0.7f + (prev + nx) * 0.15f, env[(size_t) x] * 0.85f);
-                prev = env[(size_t) x];
-            }
+            // Bars: a thin rounded bar every few pixels, mirrored around the centre line. Loud bars are
+            // brighter and taller, quiet stretches become a calm row of dots, so the eye finds the playing at once.
+            const float step = 4.0f, barW = 2.4f;
             const float x0 = t.getX();
-            juce::Path shape;
-            shape.startNewSubPath (x0 + (float) firstX, cy);
-            for (int x = firstX; x < px; ++x) shape.lineTo (x0 + (float) x + 0.5f, cy - juce::jmax (0.4f, sm[(size_t) x] * halfMax));
-            for (int x = px - 1; x >= firstX; --x) shape.lineTo (x0 + (float) x + 0.5f, cy + juce::jmax (0.4f, sm[(size_t) x] * halfMax));
-            shape.closeSubPath();
-
-            const auto base = skip ? juce::Colour (0xff5e656d) : acc::accent;
-            const auto core = skip ? juce::Colour (0xff8a9099) : acc::soft;
-            if (! skip)
+            for (float bx = (float) firstX; bx < (float) px; bx += step)
             {
-                g.setColour (base.withAlpha (0.07f));
-                g.strokePath (shape, juce::PathStrokeType (4.0f));
+                const int xa = (int) bx, xb = juce::jmin (px, (int) (bx + step));
+                float val = 0.0f;
+                bool clip = false;
+                for (int x = xa; x < xb; ++x) { val = juce::jmax (val, env[(size_t) x]); clip = clip || hot[(size_t) x]; }
+                const float hgt = juce::jmax (barW * 0.5f, val * halfMax);
+                auto bar = juce::Rectangle<float> (x0 + bx, cy - hgt, barW, hgt * 2.0f);
+                juce::Colour colr;
+                if (skip) colr = juce::Colour (0xff5e656d).withAlpha (0.35f + 0.3f * val);
+                else if (clip) colr = danger;
+                else if (val <= 0.001f) colr = acc::accent.withAlpha (0.16f);
+                else colr = acc::deep.withAlpha (0.55f).interpolatedWith (acc::soft, juce::jlimit (0.0f, 1.0f, val * 1.15f));
+                if (! skip && val > 0.55f)   // loud: a soft halo behind the bar
+                {
+                    g.setColour (acc::accent.withAlpha (0.10f * val));
+                    g.fillRoundedRectangle (bar.expanded (1.6f, 1.6f), barW);
+                }
+                g.setColour (colr);
+                g.fillRoundedRectangle (bar, barW * 0.5f);
             }
-            juce::ColourGradient body (base.withAlpha (skip ? 0.35f : 0.55f), 0, cy - halfMax, base.withAlpha (skip ? 0.35f : 0.55f), 0, cy + halfMax, false);
-            body.addColour (0.5, core.withAlpha (skip ? 0.5f : 0.95f));
-            g.setGradientFill (body);
-            g.fillPath (shape);
-            g.setColour (base.withAlpha (skip ? 0.3f : 0.6f));
-            g.strokePath (shape, juce::PathStrokeType (0.8f));
 
             for (int x = firstX; x < px; ++x)   // clipping: small red marks at the top of the lane
                 if (hot[(size_t) x] && ! skip)
@@ -415,8 +411,6 @@ namespace swtd::r3w1nd
                     g.fillRect (x0 + (float) x, a.getY() + laneH * (float) k + 1.0f, 1.0f, 3.0f);
                 }
 
-            g.setColour (juce::Colours::white.withAlpha (0.05f));   // silence still shows the tape ran
-            g.fillRect (x0 + (float) firstX, cy - 0.5f, (float) (px - firstX), 1.0f);
         }
 
         // Older sound fades a little: the tape runs from the past (left) to now (right).

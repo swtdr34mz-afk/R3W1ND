@@ -17,7 +17,7 @@ namespace swtd::r3w1nd
         void set (Language);
         Language get();
         juce::String code();                                  // "en", "ru"
-        Language fromCode (const juce::String& code);         // "" = follow the computer's language
+        Language fromCode (const juce::String& code);         // "" = English
         juce::String nativeName (Language);                   // "English", "Русский"
     }
 

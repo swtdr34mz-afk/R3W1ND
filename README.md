@@ -43,7 +43,7 @@ Right: the amber **SAVE** key with *HOW MUCH*, the turning reels with the tape l
 
 ## Languages
 
-English and Russian (Русский): *Menu → Language*. On first start R3W1ND follows the language of your computer.
+English, and Russian (Русский) under *Menu → Language*.
 
 ## Install
 

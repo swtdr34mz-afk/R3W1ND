@@ -45,10 +45,7 @@ namespace swtd::r3w1nd
         Language fromCode (const juce::String& c)
         {
             if (c == "ru") return Language::russian;
-            if (c == "en") return Language::english;
-            const auto sys = juce::SystemStats::getUserLanguage().toLowerCase();
-            const auto region = juce::SystemStats::getDisplayLanguage().toLowerCase();
-            return sys.startsWith ("ru") || region.startsWith ("ru") ? Language::russian : Language::english;
+            return Language::english;   // English always comes first; Russian is chosen in the menu
         }
 
         juce::String nativeName (Language l)
