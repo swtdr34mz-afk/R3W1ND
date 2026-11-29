@@ -1,7 +1,7 @@
 #pragma once
 // A small picture of the whole tape, kept in memory: the peak of every channel for every block of
 // about 40 ms. The lanes draw the waveforms from it, and it tells which inputs stayed silent.
-// One byte per block and channel: 30 minutes of 16 inputs is 720 KB.
+// Two bytes per block and channel (peak and RMS): 30 minutes of 16 inputs is 1.4 MB.
 //
 // Written by the tape thread, read by the interface. Single bytes are written atomically on every
 // platform we build for; a lane may show one block that is a moment old, nothing worse.
@@ -25,7 +25,9 @@ namespace swtd::r3w1nd
             blockFrames = std::max<uint32_t> (1, framesPerBlock);
             capacityBlocks = std::max<uint64_t> (1, capacityFrames / blockFrames + 2);
             peaks.assign ((size_t) (capacityBlocks * (uint64_t) channels), 0);
+            rmsBytes.assign ((size_t) (capacityBlocks * (uint64_t) channels), 0);
             current.assign ((size_t) channels, 0.0f);
+            sumSq.assign ((size_t) channels, 0.0);
             fill = 0;
             blocks.store (0);
         }
@@ -36,7 +38,11 @@ namespace swtd::r3w1nd
             for (uint32_t f = 0; f < frames; ++f)
             {
                 const float* fr = interleaved + (size_t) f * (size_t) channels;
-                for (int c = 0; c < channels; ++c) current[(size_t) c] = std::max (current[(size_t) c], std::abs (fr[c]));
+                for (int c = 0; c < channels; ++c)
+                {
+                    current[(size_t) c] = std::max (current[(size_t) c], std::abs (fr[c]));
+                    sumSq[(size_t) c] += (double) fr[c] * (double) fr[c];
+                }
                 if (++fill == blockFrames) closeBlock();
             }
         }
@@ -56,6 +62,14 @@ namespace swtd::r3w1nd
             const auto written = blocksWritten();
             if (b >= written || written - b >= capacityBlocks) return 0.0f;
             return peaks[(size_t) ((b % capacityBlocks) * (uint64_t) channels + (uint64_t) channel)] / 255.0f;
+        }
+
+        // Average level (RMS) of block `b`, same scale as level(): the body of the waveform, where the peaks are its tips.
+        float rms (int channel, uint64_t b) const
+        {
+            const auto written = blocksWritten();
+            if (b >= written || written - b >= capacityBlocks) return 0.0f;
+            return rmsBytes[(size_t) ((b % capacityBlocks) * (uint64_t) channels + (uint64_t) channel)] / 255.0f;
         }
 
         // Loudest peak of a channel between two frames, in dBFS (floorDb when nothing is known).
@@ -79,10 +93,13 @@ namespace swtd::r3w1nd
         {
             const auto b = blocks.load (std::memory_order_relaxed);
             uint8_t* row = peaks.data() + (size_t) ((b % capacityBlocks) * (uint64_t) channels);
+            uint8_t* rrow = rmsBytes.data() + (size_t) ((b % capacityBlocks) * (uint64_t) channels);
             for (int c = 0; c < channels; ++c)
             {
                 row[c] = toByte (current[(size_t) c]);
+                rrow[c] = toByte ((float) std::sqrt (sumSq[(size_t) c] / (double) blockFrames));
                 current[(size_t) c] = 0.0f;
+                sumSq[(size_t) c] = 0.0;
             }
             fill = 0;
             blocks.store (b + 1, std::memory_order_release);
@@ -91,8 +108,9 @@ namespace swtd::r3w1nd
         int channels = 1;
         uint32_t blockFrames = 1;
         uint64_t capacityBlocks = 1;
-        std::vector<uint8_t> peaks;
+        std::vector<uint8_t> peaks, rmsBytes;
         std::vector<float> current;
+        std::vector<double> sumSq;
         uint32_t fill = 0;
         std::atomic<uint64_t> blocks { 0 };
     };

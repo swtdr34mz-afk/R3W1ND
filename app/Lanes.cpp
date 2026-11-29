@@ -313,12 +313,9 @@ namespace swtd::r3w1nd
         g.setColour (acc::lane);
         g.fillPath (clip);
         g.reduceClipRegion (clip);
-        for (float yy = a.getY() + 2.0f; yy < a.getBottom(); yy += 3.0f)
-        {
-            g.setColour (juce::Colour (0xffffe0b0).withAlpha (0.012f + 0.01f * (0.5f + 0.5f * std::sin (yy * 0.9f + (float) row.first))));
-            g.fillRect (a.getX(), yy, a.getWidth(), 1.0f);
-        }
-        drawGrain (g, a, 0.04f);
+        drawGrain (g, a, 0.03f);
+        g.setColour (juce::Colours::white.withAlpha (0.04f));   // centre line
+        g.fillRect (a.getX(), a.getCentreY() - 0.5f, a.getWidth(), 1.0f);
 
         // Leader: before the recording began.
         if (v.total < v.shownFrames)
@@ -351,7 +348,6 @@ namespace swtd::r3w1nd
         if (v.shownFrames == 0 || ov.numChannels() != v.channels) return;
         const int px = (int) t.getWidth();
         const uint32_t bf = ov.framesPerBlock();
-        env.resize ((size_t) px + 2);
 
         for (int k = 0; k < row.count; ++k)
         {
@@ -360,49 +356,32 @@ namespace swtd::r3w1nd
             const float cy = a.getY() + laneH * ((float) k + 0.5f);
             const float halfMax = laneH * 0.42f;
 
-            // Envelope: loudest block under every pixel, on a dB scale (-48 .. 0), slightly curved.
+            // One thin line per pixel, mirrored around the centre: the peaks as a light veil, the average
+            // level (RMS) as the solid body inside it. Plain, smooth, like a modern sample editor.
             int firstX = -1;
             std::vector<uint8_t> hot ((size_t) px, 0);
+            auto toAmp = [] (float v) { return v <= 0.0f ? 0.0f : std::pow (std::pow (10.0f, (v * 72.0f - 72.0f) / 20.0f), 0.62f); };
+            const auto body = skip ? juce::Colour (0xff6a7078) : acc::accent;
+            const float x0 = t.getX();
             for (int x = 0; x < px; ++x)
             {
                 const double f0 = frameAt (t.getX() + (float) x, v), f1 = frameAt (t.getX() + (float) x + 1.0f, v);
-                env[(size_t) x] = 0.0f;
                 if (f1 <= (double) v.oldest || f0 < 0) continue;
                 if (firstX < 0) firstX = x;
                 const auto b0 = (uint64_t) juce::jmax (0.0, f0) / bf, b1 = juce::jmax (b0 + 1, (uint64_t) juce::jmax (0.0, f1) / bf);
-                float lv = 0.0f;
-                for (auto b = b0; b < b1; ++b) lv = juce::jmax (lv, ov.level (c, b));
-                hot[(size_t) x] = lv > 0.986f;
-                const float shown = (lv - 1.0f / 3.0f) * 1.5f;
-                env[(size_t) x] = shown > 0.0f ? std::pow (shown, 1.5f) : 0.0f;
+                float pk = 0.0f, rm = 0.0f;
+                for (auto b = b0; b < b1; ++b) { pk = juce::jmax (pk, ov.level (c, b)); rm = juce::jmax (rm, ov.rms (c, b)); }
+                hot[(size_t) x] = pk > 0.986f;
+                const float hp = juce::jmax (0.5f, toAmp (pk) * halfMax), hr = juce::jmin (hp, toAmp (rm) * halfMax);
+                g.setColour (body.withAlpha (skip ? 0.2f : 0.3f));
+                g.fillRect (x0 + (float) x, cy - hp, 1.0f, hp * 2.0f);
+                if (hr > 0.4f)
+                {
+                    g.setColour (body.withAlpha (skip ? 0.4f : 0.78f));
+                    g.fillRect (x0 + (float) x, cy - hr, 1.0f, hr * 2.0f);
+                }
             }
             if (firstX < 0) continue;
-
-            // Bars: a thin rounded bar every few pixels, mirrored around the centre line. Loud bars are
-            // brighter and taller, quiet stretches become a calm row of dots, so the eye finds the playing at once.
-            const float step = 4.0f, barW = 2.4f;
-            const float x0 = t.getX();
-            for (float bx = (float) firstX; bx < (float) px; bx += step)
-            {
-                const int xa = (int) bx, xb = juce::jmin (px, (int) (bx + step));
-                float val = 0.0f;
-                bool clip = false;
-                for (int x = xa; x < xb; ++x) { val = juce::jmax (val, env[(size_t) x]); clip = clip || hot[(size_t) x]; }
-                const float hgt = juce::jmax (barW * 0.5f, val * halfMax);
-                auto bar = juce::Rectangle<float> (x0 + bx, cy - hgt, barW, hgt * 2.0f);
-                juce::Colour colr;
-                if (skip) colr = juce::Colour (0xff5e656d).withAlpha (0.35f + 0.3f * val);
-                else if (clip) colr = danger;
-                else if (val <= 0.001f) colr = acc::accent.withAlpha (0.16f);
-                else colr = acc::deep.withAlpha (0.55f).interpolatedWith (acc::soft, juce::jlimit (0.0f, 1.0f, val * 1.15f));
-                if (! skip && val > 0.55f)   // loud: a soft halo behind the bar
-                {
-                    g.setColour (acc::accent.withAlpha (0.10f * val));
-                    g.fillRoundedRectangle (bar.expanded (1.6f, 1.6f), barW);
-                }
-                g.setColour (colr);
-                g.fillRoundedRectangle (bar, barW * 0.5f);
-            }
 
             for (int x = firstX; x < px; ++x)   // clipping: small red marks at the top of the lane
                 if (hot[(size_t) x] && ! skip)
@@ -414,7 +393,7 @@ namespace swtd::r3w1nd
         }
 
         // Older sound fades a little: the tape runs from the past (left) to now (right).
-        g.setGradientFill (juce::ColourGradient (acc::lane.withAlpha (0.55f), a.getX(), 0, acc::lane.withAlpha (0.0f), a.getX() + a.getWidth() * 0.3f, 0, false));
+        g.setGradientFill (juce::ColourGradient (acc::lane.withAlpha (0.45f), a.getX(), 0, acc::lane.withAlpha (0.0f), a.getX() + a.getWidth() * 0.25f, 0, false));
         g.fillRect (a.withWidth (a.getWidth() * 0.3f));
         if (row.count == 2)
         {

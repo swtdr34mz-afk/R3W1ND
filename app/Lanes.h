@@ -46,7 +46,6 @@ namespace swtd::r3w1nd
         Engine& engine;
         std::vector<Row> rows;
         std::vector<float> levels, held;
-        std::vector<float> env;          // scratch: one envelope value per pixel
         TapeView last;
         uint64_t selFirst = 0, selEnd = 0;
         double dragAnchor = -1;

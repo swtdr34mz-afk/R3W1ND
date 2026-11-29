@@ -137,6 +137,8 @@ static void testOverview()
     o.addSilence (5);
     CHECK (o.blocksWritten() == 4);
     CHECK (o.level (1, 3) == 1.0f);
+    CHECK (o.rms (1, 3) > 0.0f && o.rms (1, 3) < o.level (1, 3));   // one full-scale sample in ten frames
+    CHECK (o.rms (0, 2) == 0.0f);
     CHECK (o.peakDb (1, 0, 20) <= Overview::floorDb + 0.01f);
     o.addSilence (200);          // the early blocks fall off the end
     CHECK (o.level (1, 3) == 0.0f);
