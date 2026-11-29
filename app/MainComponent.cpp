@@ -676,6 +676,35 @@ namespace swtd::r3w1nd
        #endif
     }
 
+   #if R3W1ND_SELFTEST
+    juce::var MainComponent::filmLayout() const
+    {
+        auto* o = new juce::DynamicObject();
+        auto put = [o] (const char* name, juce::Rectangle<int> r)
+        {
+            juce::Array<juce::var> a { r.getX(), r.getY(), r.getWidth(), r.getHeight() };
+            o->setProperty (name, a);
+        };
+        put ("header", headerArea);
+        put ("tapeCard", tapeCard);
+        put ("lanes", lanes.getBounds());
+        put ("saveCard", saveCard);
+        put ("saveKey", saveKey.getBounds());
+        put ("range", range.getBounds());
+        put ("reelCard", reelCard);
+        put ("length", length.getBounds());
+        put ("takesCard", takesCard);
+        put ("optionsCard", optionsCard);
+        put ("learn", learnButton.getBounds());
+        put ("status", statusArea);
+        put ("rescue", rescue.getBounds());
+        put ("rescueSave", rescue.saveButtonBounds());
+        put ("onTape", onTapeBox);
+        put ("rec", recBox);
+        return juce::var (o);
+    }
+   #endif
+
     bool MainComponent::keyPressed (const juce::KeyPress& k)
     {
         const auto c = k.getTextCharacter();

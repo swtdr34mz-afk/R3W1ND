@@ -101,3 +101,32 @@ target_link_libraries (R3W1ND
         juce::juce_recommended_config_flags
         juce::juce_recommended_lto_flags
         juce::juce_recommended_warning_flags)
+
+# ---------------------------------------------------------------------------
+# The demo film and the README screenshots (tools/film.cpp + tools/edit_film.py). Not part of releases.
+# ---------------------------------------------------------------------------
+option (R3W1ND_FILM_TOOL "Build the film/screenshot tool" OFF)
+if (R3W1ND_FILM_TOOL)
+    juce_add_console_app (R3W1NDFilm PRODUCT_NAME "R3W1NDFilm")
+    target_sources (R3W1NDFilm PRIVATE
+        tools/film.cpp
+        app/Lang.cpp
+        app/Style.cpp
+        app/Engine.cpp
+        app/Lanes.cpp
+        app/MainComponent.cpp)
+    target_include_directories (R3W1NDFilm PRIVATE app swtd-core)
+    target_compile_definitions (R3W1NDFilm PRIVATE
+        R3W1ND_SELFTEST=1
+        JUCE_MODAL_LOOPS_PERMITTED=1
+        JUCE_WEB_BROWSER=0
+        JUCE_USE_CURL=0
+        JUCE_APPLICATION_VERSION_STRING="${PROJECT_VERSION}")
+    if (R3W1ND_NO_LINUX_AUDIO)
+        target_compile_definitions (R3W1NDFilm PRIVATE JUCE_ALSA=0 JUCE_JACK=0)
+    endif()
+    target_link_libraries (R3W1NDFilm PRIVATE r3w1nd_core
+        juce::juce_audio_basics juce::juce_audio_devices juce::juce_audio_formats juce::juce_audio_utils
+        juce::juce_events juce::juce_graphics juce::juce_gui_basics
+        juce::juce_recommended_config_flags)
+endif()

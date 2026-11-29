@@ -9,7 +9,11 @@ Spoken "rewind". Free, offline, no account, no tracking. Windows 10/11, macOS 11
 **Download:** [Releases](https://github.com/swtdr34mz-afk/R3W1ND/releases) ·
 **Bugs & ideas:** [Discord](https://discord.gg/38wPnGZb7) · **Support:** [Ko-fi](https://ko-fi.com/swtdr34mz)
 
-![R3W1ND](docs/r3w1nd.png)
+![R3W1ND at a live show](docs/r3w1nd.png)
+
+| Rehearsal: zoom in, drag, save exactly that | The morning after: last night's tape is still there |
+| --- | --- |
+| ![Rehearsal](docs/scene-rehearsal.png) | ![Rescue](docs/scene-rescue.png) |
 
 ## How it works
 
@@ -63,6 +67,10 @@ cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build --config Release
 ctest --test-dir build -C Release      # core tests: tape, WAV files, saving
 ```
+
+The demo film and these pictures are made by the app itself: `-DR3W1ND_FILM_TOOL=ON` builds `R3W1NDFilm`
+(`film OUTDIR` films one minute frame by frame with a made-up eight-device jam, `scene 1|2|3 OUT.png` makes the
+screenshots); `tools/edit_film.py OUTDIR OUT.mp4` cuts the film and writes its subtitles.
 
 JUCE 8.0.10 is downloaded by CMake (or use `-DSWTD_JUCE_PATH=...`). `-DR3W1ND_SELFTEST=ON` builds a test
 version with eight made-up instruments instead of an interface (for checking the interface without hardware).

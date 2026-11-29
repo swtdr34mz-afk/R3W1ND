@@ -356,7 +356,7 @@ namespace swtd::r3w1nd
             g.setColour (borderHi);
             g.fillRect (x, y, 1.0f, 5.0f);
             const auto lab = juce::Rectangle<float> (x - 34, y - 17, 68, 14);
-            if (x < t.getX() + 70.0f || x > t.getRight() - 70.0f) continue;
+            if (x < t.getX() + 104.0f || x > t.getRight() - 70.0f) continue;
             bool covered = false;
             for (auto& c : takeChips) covered = covered || c.expanded (4.0f, 0.0f).intersects (lab);
             if (covered) continue;

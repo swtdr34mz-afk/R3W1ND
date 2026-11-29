@@ -33,6 +33,7 @@ namespace swtd::r3w1nd
         void paint (juce::Graphics&) override;
         void resized() override;
         void refresh();
+        juce::Rectangle<int> saveButtonBounds() const { return saveIt.getBounds() + getPosition(); }
 
     private:
         Engine& engine;
@@ -51,6 +52,18 @@ namespace swtd::r3w1nd
         bool keyPressed (const juce::KeyPress&) override;
 
         std::function<void()> onLanguageChanged;
+
+       #if R3W1ND_SELFTEST
+        // Test builds only: the demo film drives the interface frame by frame.
+        void filmMode() { stopTimer(); }
+        void filmStep() { timerCallback(); }
+        Lanes& filmLanes() { return lanes; }
+        void filmSave() { save(); }
+        void filmLearn() { learnButton.triggerClick(); }
+        void filmRescueSave() { engine.savePrevious(); rescue.refresh(); }
+        void filmRange (int i) { range.setSelected (i, true); }
+        juce::var filmLayout() const;
+       #endif
 
     private:
         void timerCallback() override;

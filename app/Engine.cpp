@@ -1,5 +1,8 @@
 #include "Engine.h"
 #include "Lang.h"
+#if R3W1ND_SELFTEST
+ #include "Jam.h"
+#endif
 
 #include <cmath>
 
@@ -99,59 +102,10 @@ namespace swtd::r3w1nd
         }
 
     private:
-        // 150-second songs with 15 seconds of talking in between.
-        void render (float* out, uint32_t frames, int sr)
-        {
-            for (uint32_t f = 0; f < frames; ++f, ++t)
-            {
-                const double s = (double) t / sr;
-                const double inSong = std::fmod (s, 165.0);
-                const int song = (int) (s / 165.0);
-                const bool playing = inSong < 150.0;
-                const double fade = playing ? juce::jmin (1.0, inSong / 2.0, (150.0 - inSong) / 3.0) : 0.0;
-                // Song form: intro builds up, verse, breakdown without drums, drop, outro.
-                const bool breakdown = inSong > 62.0 && inSong < 84.0;
-                const double build = inSong < 30.0 ? 0.35 + 0.65 * inSong / 30.0 : 1.0;
-                const double drop = inSong > 84.0 && inSong < 120.0 ? 1.15 : 1.0;
-                const double wobble = 0.8 + 0.2 * std::sin (s * 0.21 + song);
-                float* o = out + (size_t) f * 8;
-                // Pad (stereo): slow chord, swelling every 8 s, louder in the breakdown.
-                const double sw = 0.55 + 0.45 * std::sin (s * juce::MathConstants<double>::twoPi / 8.0);
-                const double base = 110.0 * std::pow (2.0, (song % 3) / 12.0);
-                double pad = 0;
-                for (double m : { 2.0, 2.52, 3.0, 4.0 }) pad += std::sin (s * juce::MathConstants<double>::twoPi * base * m);
-                const double padGain = 0.06 * sw * fade * (breakdown ? 1.6 : build * wobble);
-                o[0] = (float) (pad * padGain);
-                o[1] = (float) (pad * padGain * (0.9 + 0.1 * std::sin (s * 3.0)));
-                // Bass: plucked notes with rests, quiet in the breakdown.
-                const double beat = std::fmod (s, 0.25);
-                const bool rest = std::fmod (s, 2.0) > 1.5;
-                o[2] = (float) (std::sin (s * juce::MathConstants<double>::twoPi * base * 0.5) * std::exp (-beat * 9.0) * 0.45 * fade
-                                * (rest ? 0.15 : 1.0) * (breakdown ? 0.12 : build * drop));
-                // Drums: kick on the beat, hats in between, a fill every 8 bars, nothing in the breakdown.
-                const double kb = std::fmod (s, 0.5);
-                const double fill = std::fmod (s, 16.0) > 15.0 ? 1.2 : 0.8;
-                double drum = std::sin (juce::MathConstants<double>::twoPi * (50.0 + 120.0 * std::exp (-kb * 30.0)) * kb) * std::exp (-kb * 7.0) * 0.6;
-                const double hb = std::fmod (s + 0.25, 0.5);
-                drum += (noise.nextFloat() * 2.0 - 1.0) * std::exp (-hb * 40.0) * 0.18;
-                o[3] = (float) juce::jlimit (-1.0, 1.0, drum * fade * fill * (breakdown ? 0.0 : (inSong < 15.0 ? 0.0 : build * drop)));
-                // Input 5: nothing plugged in.
-                o[4] = 0.0f;
-                // Lead: only in the second half of every other song.
-                // Lead: phrases of four bars with breaths in between, only in some songs.
-                const bool lead = song % 2 == 1 && inSong > 40.0 && std::fmod (inSong, 8.0) < 5.5;
-                const double note = std::fmod (s, 0.375);
-                o[5] = lead ? (float) (std::sin (s * juce::MathConstants<double>::twoPi * base * (4.0 + std::floor (std::fmod (s * 2.67, 4.0)) * 0.5))
-                                       * (0.25 + 0.35 * std::exp (-note * 4.0)) * fade * wobble) : 0.0f;
-                // FX return: quiet hiss, louder during songs.
-                o[6] = (float) ((noise.nextFloat() * 2.0 - 1.0) * (0.004 + 0.03 * fade));
-                o[7] = (float) ((noise.nextFloat() * 2.0 - 1.0) * (0.004 + 0.028 * fade));
-            }
-        }
+        void render (float* out, uint32_t frames, int) { jam.render (out, (int) frames); }
 
         Engine& engine;
-        uint64_t t = 0;
-        juce::Random noise { 41 };
+        Jam jam { (double) engine.rateNow };
     };
    #endif
 
@@ -217,7 +171,7 @@ namespace swtd::r3w1nd
     {
         startThread (juce::Thread::Priority::high);
        #if R3W1ND_SELFTEST
-        prepare (8, 12000);
+        prepare (8, 48000);
         fake = std::make_unique<FakeInstruments> (*this);
         fake->startThread();
        #else
@@ -245,9 +199,27 @@ namespace swtd::r3w1nd
         startTimer (2000);
     }
 
+   #if R3W1ND_SELFTEST
+    void Engine::testFeed (const float* in, uint32_t frames)
+    {
+        const juce::ScopedLock sl (tapeLock);
+        if (! writer.isOpen()) return;
+        writer.write (in, frames);
+        ov.add (in, frames);
+        liveTotal.store (writer.totalFrames(), std::memory_order_release);
+        for (int c = 0; c < channelsNow && c < (int) meters.size(); ++c)
+        {
+            float p = meters[(size_t) c].load();
+            for (uint32_t f = 0; f < frames; ++f) p = juce::jmax (p, std::abs (in[(size_t) f * (size_t) channelsNow + (size_t) c]));
+            meters[(size_t) c].store (p);
+        }
+    }
+   #endif
+
     juce::String Engine::deviceName() const
     {
        #if R3W1ND_SELFTEST
+        if (testDevice.isNotEmpty()) return testDevice;
         return "Test instruments";
        #else
         if (auto* d = devices.getCurrentAudioDevice()) return d->getName();
@@ -265,6 +237,10 @@ namespace swtd::r3w1nd
             const auto active = d->getActiveInputChannels();
             for (int i = 0; i < all.size(); ++i) if (active[i]) names.add (all[i]);
         }
+       #endif
+       #if R3W1ND_SELFTEST
+        if (testDevice.isNotEmpty())
+            while (names.size() < channelsNow) names.add ("Analogue " + juce::String (names.size() + 1));
        #endif
         while (names.size() < channelsNow) names.add ("In " + juce::String (names.size() + 1));
         return names;

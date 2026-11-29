@@ -119,6 +119,19 @@ namespace swtd::r3w1nd
         bool isLearning() const { return learning.load(); }
         void clearTrigger();
 
+       #if R3W1ND_SELFTEST
+        // Test builds only: drive the engine without an interface (the demo film and the screenshots).
+        void testPrepare (int channels, int sampleRate) { prepare (channels, sampleRate); }
+        void testFeed (const float* interleaved, uint32_t frames);
+        void testSetStart (int64_t unixMs) { tapeStartMs = unixMs; }
+        void testMidi (const juce::MidiMessage& m) { handleIncomingMidiMessage (nullptr, m); }
+        void testReloadPrevious() { loadPrevious(); }
+        void testForgetLastSave() { lastSaveMs = 0; }
+        void testSetMinutes (int m) { minutes = m; }
+        juce::File testTapeFolder() const { return tapeFolder(); }
+        juce::String testDevice;
+       #endif
+
     private:
         void audioDeviceIOCallbackWithContext (const float* const* in, int numIn, float* const* out, int numOut,
                                                int numSamples, const juce::AudioIODeviceCallbackContext&) override;
