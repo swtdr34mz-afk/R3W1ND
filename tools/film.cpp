@@ -16,6 +16,7 @@
 #include "MainComponent.h"
 
 #include <cmath>
+#include <algorithm>
 #include <cstdio>
 
 using namespace swtd::r3w1nd;
@@ -185,9 +186,10 @@ namespace
             { dragT0, xBack (selFromBack), laneY, true }, { dragT1, xBack (selToBack), laneY + 30, true }, { dragT1 + 0.05, xBack (selToBack), laneY + 30, false },
             { 49.7, save.x, save.y, false }, { 50.0, save.x, save.y, true }, { 50.2, save.x, save.y, false },
         };
-        std::vector<std::pair<double, double>> hidden { { 0.0, 22.59 }, { 34.2, 38.59 }, { 41.0, 44.99 }, { 51.2, 53.19 }, { 55.2, 99.0 } };
+        std::vector<std::pair<double, double>> hidden { { 0.0, 9.39 }, { 11.6, 22.59 }, { 34.2, 38.59 }, { 41.0, 44.99 }, { 51.2, 99.0 } };
 
-        // The rescue banner shows up at 52.5 s: its button's place is known only then.
+        // The story opens with a power cut: at 7 s the tape of the session that was just cut off shows up as
+        // "still here" and is saved at 11 s. The banner's button is placed only once it is shown.
         juce::AudioBuffer<float> audio (2, SPF * FPS * 60);
         audio.clear();
         juce::String meters = "KICK,LEVEL\n", cursor = "f,x,y,down,visible\n";
@@ -244,14 +246,14 @@ namespace
             }
             if (! didSave2 && t >= 50.05) { didSave2 = true; mc.filmSave(); event (t, "save-selection"); }
             if (! didFit && t >= 52.4) { didFit = true; mc.filmLanes().zoomFit(); }
-            if (! didRescue && t >= 52.5)
+            if (! didRescue && t >= 7.0)
             {
                 didRescue = true;
-                makePreviousTape (engine.testTapeFolder(), "Scarlett 18i20", rig, 41, filmStartMs - (int64_t) 26 * 3600000);
+                makePreviousTape (engine.testTapeFolder(), "Scarlett 18i20", rig, 41, filmStartMs + 7000 - (int64_t) 41 * 60000);
                 engine.testReloadPrevious();
                 event (t, "rescue");
             }
-            if (! didRescueSave && t >= 54.35) { didRescueSave = true; mc.filmRescueSave(); event (t, "rescue-save"); }
+            if (! didRescueSave && t >= 11.05) { didRescueSave = true; mc.filmRescueSave(); event (t, "rescue-save"); }
 
             mc.filmStep();
             pump (1);
@@ -261,10 +263,11 @@ namespace
                 if (auto* a = l2.getProperty ("rescueSave", {}).getArray(); a != nullptr && (float) (*a)[2] > 0)
                 {
                     rescueBtn = { (float) (*a)[0] + (float) (*a)[2] * 0.5f, (float) (*a)[1] + (float) (*a)[3] * 0.5f };
-                    keys.push_back ({ 53.2, rescueBtn.x - 260, rescueBtn.y + 220, false });
-                    keys.push_back ({ 54.05, rescueBtn.x, rescueBtn.y, false });
-                    keys.push_back ({ 54.3, rescueBtn.x, rescueBtn.y, true });
-                    keys.push_back ({ 54.5, rescueBtn.x, rescueBtn.y, false });
+                    keys.push_back ({ 9.4, rescueBtn.x - 300, rescueBtn.y + 240, false });
+                    keys.push_back ({ 10.75, rescueBtn.x, rescueBtn.y, false });
+                    keys.push_back ({ 11.0, rescueBtn.x, rescueBtn.y, true });
+                    keys.push_back ({ 11.2, rescueBtn.x, rescueBtn.y, false });
+                    std::sort (keys.begin(), keys.end(), [] (const Key& a, const Key& b) { return a.t < b.t; });
                 }
             }
 

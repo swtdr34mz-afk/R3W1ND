@@ -71,35 +71,33 @@ def pane(cx, cy, w=520):          # a column for a split screen
 SHOTS = []
 def add(b0, b1, **shot): SHOTS.append((b0, b1, shot))
 
-# bars 0-1: the cold open - close framings strobing on the kicks, the hook in big type
-for i, name in enumerate(["now", "names", "mid", "reels", "now", "header", "mid", "names_lo"]):
+# bars 0-3: the story. The best jam of the night, close framings on the kicks ...
+for i, name in enumerate(["now", "names", "mid", "reels", "now", "header", "mid", "names_lo", "now", "mid"]):
     add(i, i + 1, kind="strobe", rect=F[name])
-# bars 2-3: the title
-add(8, 16, kind="title")
-# bars 4-7: every input, all the time
-add(16, 20, kind="crop", rect=F["tape"], text="EVERY INPUT", sub="of your audio interface", tag="ALWAYS RECORDING")
-add(20, 22, kind="split", rects=[F["names"], F["now"]])
-add(22, 24, kind="crop", rect=F["mid"])
-add(24, 28, kind="crop", rect=F["reels"], text="ALL THE TIME", sub="in the background, no button", tag="REC")
-add(28, 30, kind="crop", rect=F["header"])
-add(30, 32, kind="split", rects=[F["reels"], F["names_lo"], F["now"]])
-# bars 8-11: the breakdown - the tape that never runs out
-add(32, 36, kind="crop", rect=F["reels"], text="THE LAST 10-60 MIN", sub="a loop of tape that never runs out", tag="TAPE LENGTH", top=True)
-add(36, 40, kind="crop", rect=F["tape"], dim=0.25)
-add(40, 44, kind="crop", rect=F["header"], tag="ON TAPE")
-add(44, 46, kind="crop", rect=F["now"], glitch=3)
+# ... the power cut: the picture slows, tears and collapses like an old screen switched off ...
+add(10, 11, kind="tear", rect=F["mid"])
+add(11, 16, kind="dark")
+# ... and the music goes on: R3W1ND still has everything (the banner appears at 7 s, "Save it" at 11 s)
+add(16, 22, kind="crop", rect=F["rescue_l"], flash=1.0, text="GOOD THING YOU HAVE R3W1ND", sub="everything is still there", top=False)
+add(22, 25, kind="crop", rect=F["rescue_r"], text="SAVE IT.", sub="41 minutes, every input")
+add(25, 28, kind="crop", rect=F["takes"], text="RESCUED.", sub="nothing lost", tag="TAKE 01")
+# bars 7-11: what it is
+add(28, 36, kind="title")
+add(36, 40, kind="crop", rect=F["tape"], text="EVERY INPUT", sub="of your audio interface", tag="ALWAYS RECORDING")
+add(40, 44, kind="crop", rect=F["reels"], text="THE LAST 10-60 MIN", sub="a loop of tape that never runs out", tag="TAPE LENGTH", top=True)
+add(44, 46, kind="crop", rect=F["header"], glitch=3)
 add(46, 47, kind="crop", rect=F["save"], glitch=3)
 add(47, 48, kind="crop", rect=F["now"], glitch=3)
 # bars 12-15: the drop - SAVE (the click lands at beat 52)
 add(48, 53, kind="crop", rect=F["save"], flash=1.0, text="PRESS SAVE", sub="when it was good", tag="S · SPACE · FOOTSWITCH", top=True)
-add(53, 56, kind="crop", rect=F["takes"], text="TAKE 01", sub="the last five minutes, saved", tag="TAKES")
+add(53, 56, kind="crop", rect=F["takes"], text="SAVED.", sub="the last five minutes", tag="TAKE 02")
 add(56, 58, kind="split", rects=[F["save"], F["takes"]])
 add(58, 60, kind="crop", rect=F["tape"], glitch=2)
-add(60, 64, kind="files", take=0)
+add(60, 64, kind="files", take=1)
 # bars 16-19: what you get
-add(64, 66, kind="files", take=0, text="ONE WAV PER INSTRUMENT", sub="named · lined up · 24 bit", tag="YOUR FOLDER", top=True)
+add(64, 66, kind="files", take=1, text="ONE WAV PER INSTRUMENT", sub="named · lined up · 24 bit", tag="YOUR FOLDER", top=True)
 add(66, 68, kind="crop", rect=F["names"])
-add(68, 72, kind="files", take=0, silent=True, text="SILENT? LEFT OUT.", sub="only what was played", tag="SKIP SILENT", top=True)
+add(68, 72, kind="files", take=1, silent=True, text="SILENT? LEFT OUT.", sub="only what was played", tag="SKIP SILENT", top=True)
 add(72, 74, kind="crop", rect=F["options"])
 add(74, 76, kind="split", rects=[F["names_lo"], F["options"]])
 add(76, 78, kind="crop", rect=F["mid"], glitch=2)
@@ -107,38 +105,38 @@ add(78, 80, kind="crop", rect=F["right"])
 # bars 20-23: hands on the gear (LEARN clicked at beat 85, the pedal learned at 89, pressed at 93)
 add(80, 86, kind="crop", rect=F["options"], text="LEARN", sub="a pad, a key or a footswitch", tag="MIDI SAVE", top=True)
 add(86, 91, kind="pedal", rect=F["options"], at=ev("footswitch-learn"), text="FOOTSWITCH = SAVE", sub="hands stay on the gear", top=True)
-add(91, 96, kind="pedal", rect=F["takes"], at=ev("footswitch-save"), text="THE TAKE GROWS", sub="press again, nothing is cut", tag="TAKE 01", top=True)
+add(91, 96, kind="pedal", rect=F["takes"], at=ev("footswitch-save"), text="THE TAKE GROWS", sub="press again, nothing is cut", tag="TAKE 02", top=True)
 # bars 24-27: just that part (zoom at 96, drag 99-104, SAVE at 107)
 add(96, 99, kind="crop", rect=F["tape"], text="ZOOM IN", sub="mouse wheel, down to seconds", tag="WHEEL", top=True)
 add(99, 104, kind="crop", rect=F["tape"], text="DRAG. SAVE EXACTLY THAT.", sub="just the part you want", tag="SELECTION", top=True)
 add(104, 108, kind="crop", rect=F["save"])
-add(108, 112, kind="crop", rect=F["takes"], text="TAKE 02", sub="exactly that part", tag="TAKES")
-# bars 28-29: the safety net (the banner at 112, "Save it" at 116)
-add(112, 114.5, kind="crop", rect=F["rescue_l"], flash=0.6, text="CRASHED? QUIT?", sub="the tape is still there")
-add(114.5, 117, kind="crop", rect=F["rescue_r"], text="SAVE IT.", sub="last night, rescued")
-add(117, 120, kind="crop", rect=F["takes"], tag="TAKE 03 · RESCUED")
+add(108, 112, kind="crop", rect=F["takes"], text="TAKE 03", sub="exactly that part", tag="TAKES")
+# bars 28-29: the recap, a cut on every beat
+for j, name in enumerate(["tape", "save", "takes", "reels", "names", "options", "now", "tape"]):
+    add(112 + j, 113 + j, kind="crop", rect=F[name], glitch=2, flash=0.5 if j == 0 else 0.0,
+        text="NEVER LOSE THE BEST TAKE AGAIN." if j < 7 else None, top=True)
 # bars 30-31: the end card
 add(120, 128, kind="end")
 SHOTS.sort(key=lambda s: s[0])
 
 # Subtitles: what a narrator would say, in plain words (also written to OUT.srt).
 SUBS = [
-    (0.0, 1.9, "You just played the best jam of the night ..."),
-    (1.9, 3.75, "... and nobody pressed record."),
-    (3.75, 7.5, "Meet R3W1ND."),
-    (7.5, 11.25, "It records every input of your audio interface."),
-    (11.25, 15.0, "All the time. In the background. No button to forget."),
-    (15.0, 18.75, "It always keeps the last 10 to 60 minutes,"),
-    (18.75, 22.5, "like a loop of tape that never runs out."),
-    (22.5, 26.25, "When it was good: press SAVE."),
-    (26.25, 30.0, "The last minutes are safe. Take 01."),
+    (0.0, 4.6, "You're playing the best jam of the night ..."),
+    (5.2, 7.5, "... and then: power cut."),
+    (7.5, 10.3, "Good thing you have R3W1ND."),
+    (10.3, 13.1, "Everything is still there. One click, and it's saved."),
+    (13.1, 16.9, "R3W1ND records every input of your audio interface."),
+    (16.9, 18.75, "All the time. In the background."),
+    (18.75, 22.5, "It always keeps the last 10 to 60 minutes."),
+    (22.5, 26.25, "And when it was good: press SAVE."),
+    (26.25, 30.0, "The last minutes are safe, in their own folder."),
     (30.0, 33.75, "One WAV file per instrument, named and lined up."),
     (33.75, 37.5, "Silent inputs are left out automatically."),
     (37.5, 42.6, "Hands on your gear? Teach it a footswitch."),
     (42.6, 45.0, "Press it again later: the take just keeps growing."),
     (45.0, 48.75, "Want just that one part? Zoom in and drag across the tape."),
     (48.75, 52.5, "SAVE keeps exactly that."),
-    (52.5, 56.25, "Crashed or quit? The tape is still there next time."),
+    (52.5, 56.25, "Never lose the best take again."),
     (56.25, 60.0, "R3W1ND. Free for Windows, Mac and Linux."),
 ]
 
@@ -165,8 +163,7 @@ def take_files():
         wavs = sorted(os.path.basename(p) for p in glob.glob(os.path.join(d, "*.wav")))
         txt = open(os.path.join(d, "R3W1ND Take.txt")).read() if os.path.exists(os.path.join(d, "R3W1ND Take.txt")) else ""
         out.append((d, wavs, txt))
-    # the film's own takes are the ones of 28.11. (the rescued one is from the day before)
-    out.sort(key=lambda t: (" Take 03" in t[0], t[0]))
+    out.sort(key=lambda t: os.path.basename(t[0]).split(" Take ")[-1])   # by take number
     return out
 TAKES = take_files()
 
@@ -470,6 +467,42 @@ def frame(f):
         since = f - int(round((0 if beat < 4 else 4) * FPB))
         a = over(a, wipe(text_layer(hook, None, None, top=True), since, 99))
         return finish(shake(a, push[min(f, NF - 1)] * 1.5, f), f)
+    if kind == "tear":
+        # the power cut: the picture slows down, tears apart and collapses into a line, like an old screen
+        n = max(1, f1 - f0)
+        u = t_in / n
+        held = source(f0 + int((1 - (1 - u) ** 2) * n * 0.35))   # time slows to a stop
+        a = np.asarray(crop(held, shot["rect"])).astype(np.float32)
+        a = glitch(a, f, 0.6 + 2.4 * u)
+        a *= 1.0 - 0.4 * u
+        if u > 0.55:
+            k = (u - 0.55) / 0.45                       # collapse to a bright line
+            hh = max(2, int(H * (1 - k) ** 2))
+            small = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)).resize((W, hh))
+            out = np.zeros_like(a)
+            y0 = (H - hh) // 2
+            out[y0:y0 + hh] = np.asarray(small).astype(np.float32) * (1 + 1.5 * k)
+            a = np.minimum(out, 255)
+        return finish(a, f)
+    if kind == "dark":
+        # nothing but a little static, the words in the dark
+        rng = np.random.default_rng(f)
+        a = np.zeros((H, W, 3), np.float32) + rng.normal(0, 5, (H, W, 1)).astype(np.float32)
+        if t_in < 3:
+            a[H // 2 - 1:H // 2 + 1] = 255 * (1 - t_in / 3)
+        if t_in > 8:
+            lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+            d = ImageDraw.Draw(lay)
+            fb = font(FONT_BIG, 210)
+            tb = d.textbbox((0, 0), "POWER CUT.", font=fb)
+            flick = 1.0 if (t_in // 3) % 5 != 2 else 0.45
+            d.text(((W - (tb[2] - tb[0])) // 2 - tb[0], (H - (tb[3] - tb[1])) // 2 - tb[1] - 60), "POWER CUT.", font=fb,
+                   fill=(235, 235, 235, int(255 * flick)))
+            la = np.asarray(lay).astype(np.float32)
+            if (t_in // 2) % 7 == 3:
+                la = np.roll(la, int(rng.integers(-30, 30)), axis=1)
+            a = over(a, la)
+        return finish(a, f)
     if kind == "files":
         a = blurred(src, 0.3)
         a = over(a, files_card(shot.get("take", 0), shot.get("silent", False)))
@@ -507,6 +540,51 @@ def render(f):
     if 8 <= f / FPB < 120:
         a = hud(a, f)
     return np.clip(a, 0, 255).astype(np.uint8)
+
+def power_cut(src, dst):
+    """The jam as filmed, with the power cut: at beat 10 the tape slows down to a stop (pitch falls), a crackle,
+    silence with a little hum; at beat 16 a short rise and the music is back, right where it would be."""
+    raw = subprocess.check_output(["ffmpeg", "-loglevel", "error", "-i", src, "-f", "f32le", "-ac", "2", "-ar", "48000", "-"])
+    x = np.frombuffer(raw, np.float32).reshape(-1, 2).astype(np.float64)
+    sr = 48000
+    t_stop, t_back = 10 * FPB / FPS, 16 * FPB / FPS
+    i0, i1 = int(t_stop * sr), int(t_back * sr)
+    y = x.copy()
+    # tape stop: the speed falls from 1 to 0 within 0.6 s
+    dur = int(0.6 * sr)
+    speed = np.linspace(1.0, 0.0, dur) ** 1.5
+    pos = i0 + np.cumsum(speed)
+    stop = np.stack([np.interp(pos, np.arange(len(x)), x[:, c]) for c in range(2)], axis=1)
+    stop *= np.linspace(1.0, 0.3, dur)[:, None]
+    y[i0:i1] = 0.0
+    y[i0:i0 + dur] = stop
+    rng = np.random.default_rng(3)
+    # the cut itself: a thump and a burst of crackle
+    k0 = i0 + dur
+    thump = np.sin(2 * np.pi * 48 * np.arange(int(0.12 * sr)) / sr) * np.exp(-np.arange(int(0.12 * sr)) / (0.03 * sr)) * 0.6
+    y[k0:k0 + len(thump)] += thump[:, None]
+    n_cr = int(0.35 * sr)
+    crackle = rng.normal(0, 1, (n_cr, 2)) * (rng.random((n_cr, 1)) < 0.02) * 0.5 * np.linspace(1, 0, n_cr)[:, None]
+    y[k0:k0 + n_cr] += crackle
+    # the dark: mains hum and static, very quiet, fading
+    n_d = i1 - (k0 + n_cr)
+    tt = np.arange(n_d) / sr
+    hum = (np.sin(2 * np.pi * 50 * tt) * 0.012 + np.sin(2 * np.pi * 150 * tt) * 0.004) * np.exp(-tt / 1.2)
+    y[k0 + n_cr:i1] += hum[:, None] + rng.normal(0, 0.003, (n_d, 2))
+    # the way back: a short rising noise sweep into the downbeat
+    n_r = int(0.45 * sr)
+    rise = rng.normal(0, 1, (n_r, 2))
+    for c in range(2):
+        lp = 0.0
+        out = np.zeros(n_r)
+        for j in range(n_r):
+            a = 0.02 + 0.5 * (j / n_r) ** 2
+            lp += a * (rise[j, c] - lp)
+            out[j] = lp
+        rise[:, c] = out
+    y[i1 - n_r:i1] += rise * (np.linspace(0, 1, n_r) ** 2)[:, None] * 0.35
+    y = np.clip(y, -1, 1).astype(np.float32)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "f32le", "-ar", "48000", "-ac", "2", "-i", "-", dst], input=y.tobytes(), check=True)
 
 def srt(path):
     def ts(t):
@@ -550,7 +628,9 @@ with open(os.path.join(work, "list.txt"), "w") as fh:
         fh.write("file '%s'\n" % os.path.abspath(p))
 video = os.path.join(work, "video.mp4")
 subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", os.path.join(work, "list.txt"), "-c", "copy", video])
-subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", video, "-i", os.path.join(FILM, "audio.wav"), "-map", "0:v", "-map", "1:a",
+audio = os.path.join(work, "audio_cut.wav")
+power_cut(os.path.join(FILM, "audio.wav"), audio)
+subprocess.check_call(["ffmpeg", "-y", "-loglevel", "error", "-i", video, "-i", audio, "-map", "0:v", "-map", "1:a",
                        "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.0:LRA=9", "-ar", "48000", "-c:a", "aac", "-b:a", "320k", "-shortest", OUT])
 srt(os.path.splitext(OUT)[0] + ".srt")
 print("done:", OUT)

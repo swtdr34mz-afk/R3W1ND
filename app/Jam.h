@@ -3,10 +3,11 @@
 // imaginary devices, 128 BPM, songs of 96 bars with intro, grooves, a break, a breakdown and a drop,
 // then a short pause. Deterministic: the same time gives the same sound.
 //
+// Dark dub techno in minor keys.
 //   in 1/2  Juno-106     pad, stereo        in 5  Digitakt     rim and shaker
-//   in 3    TR-8S        kick, clap, hats   in 6  FM-1         FM arpeggio
-//   in 4    Sub 37       bass               in 7  Vocal mic    (nothing but its noise floor)
-//                                           in 8  Space Echo   the echo return of the FM-1 and the clap
+//   in 3    TR-8S        kick, clap, hats   in 6  FM-1         dub chord stabs
+//   in 4    Sub 37       rolling sub bass   in 7  Vocal mic    (nothing but its noise floor)
+//                                           in 8  Space Echo   the echo return of the stabs and the clap
 
 #include <array>
 #include <cmath>
@@ -70,65 +71,71 @@ namespace swtd::r3w1nd
             const int bar = (int) (step / 16), s16 = (int) (step % 16);
             const int song = bar / (songBars + pauseBars), barInSong = bar % (songBars + pauseBars);
             const auto sec = sectionOf (barInSong);
-            const int key = (song % 3) * 2 - 2;                    // every song in its own key
-            static const int prog[4][4] = { { 57, 60, 64, 67 }, { 53, 57, 60, 64 }, { 48, 52, 55, 60 }, { 55, 59, 62, 67 } };   // Am F C G
-            const auto& chord = prog[(barInSong / 2) % 4];
+            const int key = (song % 3 == 1) ? -4 : ((song % 3 == 2) ? -7 : 0);   // A minor, F minor, D minor
+            // Dark and slow: i9 for four bars, VImaj9 for two, v7 for two.
+            static const int chords[3][5] = { { 57, 60, 64, 67, 71 }, { 53, 57, 60, 64, 67 }, { 52, 55, 59, 62, 64 } };
+            const int ci = (barInSong % 8) < 4 ? 0 : ((barInSong % 8) < 6 ? 1 : 2);
+            const auto& chord = chords[ci];
 
             if (step != lastStep)
             {
                 lastStep = step;
                 const uint64_t k = (uint64_t) step * 7919u + (uint64_t) song * 104729u;
-                const float hum = 0.85f + 0.15f * rnd (k);
-                const bool fill = barInSong % 8 == 7 && s16 >= 12;
-                if (sec.kick && (s16 % 4 == 0 || (fill && s16 % 2 == 0))) { kickT = 0; kickV = hum * (s16 == 0 ? 1.0f : 0.9f); }
-                if (sec.clap && (s16 == 4 || s16 == 12 || (fill && s16 == 15))) { clapT = 0; clapV = hum; }
-                if (barInSong == 75 && s16 % (s16 < 8 ? 2 : 1) == 0) { clapT = 0; clapV = 0.3f + 0.7f * (float) s16 / 15.0f; }   // the roll into the drop
+                const float hum = 0.86f + 0.14f * rnd (k);
+                const bool fill = barInSong % 16 == 15 && s16 >= 12;
+                if (sec.kick && s16 % 4 == 0 && ! fill) { kickT = 0; kickV = hum; }
+                if (sec.clap && (s16 == 4 || s16 == 12)) { clapT = 0; clapV = hum * 0.8f; }
+                if (barInSong == 75 && s16 % (s16 < 8 ? 4 : 2) == 0) { clapT = 0; clapV = 0.25f + 0.6f * (float) s16 / 15.0f; }
                 if (sec.hats)
                 {
-                    if (s16 % 4 == 2) { ohatT = 0; ohatV = hum * 0.8f; }
-                    else if (s16 % 2 == 0 || rnd (k + 3) < 0.35f) { hatT = 0; hatV = hum * (s16 % 2 == 0 ? 0.7f : 0.4f); }
+                    if (s16 % 4 == 2) { ohatT = 0; ohatV = hum * 0.55f; }
+                    else { hatT = 0; hatV = hum * (s16 % 2 == 0 ? 0.42f : 0.22f + 0.15f * rnd (k + 3)); }
                 }
                 if (sec.perc)
                 {
-                    if (s16 == 3 || s16 == 10 || (s16 == 14 && rnd (k + 5) < 0.6f)) { rimT = 0; rimV = hum; }
-                    shakT = (s16 % 2 == 1) ? -0.022 : 0.0;   // swing: the off-sixteenths come late
-                    shakV = hum * (s16 % 4 == 2 ? 0.9f : 0.5f);
+                    if (s16 == 6 || s16 == 11 || (s16 == 15 && rnd (k + 5) < 0.5f)) { rimT = 0; rimV = hum * 0.7f; }
+                    shakT = (s16 % 2 == 1) ? -0.02 : 0.0;
+                    shakV = hum * (s16 % 4 == 2 ? 0.7f : 0.35f);
                 }
-                static const char* bassPat = "x.xx.x.xx.x.xxx.";
-                if (sec.bass && bassPat[s16] == 'x' && ! (barInSong % 8 == 7 && s16 > 11))
+                // Rolling bass: the off-sixteenths, the root of the chord, an octave now and then.
+                static const char* bassPat = ".xx..xx..xx..x.x";
+                if (sec.bass && bassPat[s16] == 'x')
                 {
                     bassT = 0;
-                    bassV = hum;
-                    bassNote = chord[0] - 24 + key + (s16 == 14 ? 7 : (s16 == 7 ? 12 : 0));
+                    bassV = hum * (s16 % 4 == 1 ? 1.0f : 0.8f);
+                    bassNote = chord[0] - 24 + key + (s16 == 15 ? 12 : 0);
                 }
-                if (sec.lead && (s16 % 2 == 0 || barInSong >= 80) && rnd (k + 11) < 0.9f)
+                // Dub stab: a short chord on the off-beats, mostly into the echo.
+                static const char* stabPat = "..x.......x..x..";
+                if (sec.lead && stabPat[s16] == 'x' && rnd (k + 11) < (barInSong >= 76 ? 0.95f : 0.8f))
                 {
                     leadT = 0;
-                    leadV = hum * (barInSong >= 80 ? 1.0f : 0.75f);
-                    static const int arp[8] = { 0, 2, 1, 3, 2, 1, 3, 0 };
-                    leadNote = chord[arp[(s16 / 2 + barInSong) % 8]] + 12 + key + (s16 >= 8 && barInSong % 4 == 3 ? 12 : 0);
+                    leadV = hum * (barInSong >= 76 ? 1.0f : 0.8f);
+                    stabRoot = key;
+                    stabChord = ci;
                 }
             }
 
             const double dt = 1.0 / sr;
             auto noise = [this]() { seed = seed * 1664525u + 1013904223u; return (float) ((seed >> 8) & 0xffff) / 32768.0f - 1.0f; };
 
-            // --- TR-8S
+            // --- TR-8S: a deep kick, a clap with a dark tail, hats
             float drums = 0.0f;
-            if (kickT >= 0 && kickT < 0.6)
+            if (kickT >= 0 && kickT < 0.9)
             {
-                const double f = 46.0 + 160.0 * std::exp (-kickT * 38.0);
+                const double f = 41.0 + 120.0 * std::exp (-kickT * 30.0);
                 kickPh += f * dt;
-                drums += (float) (std::sin (kickPh * 6.283185307) * std::exp (-kickT * 6.5) * 0.9) * kickV;
+                const double click = std::exp (-kickT * 400.0) * 0.25;
+                drums += (float) ((std::sin (kickPh * 6.283185307) * std::exp (-kickT * 4.2) + click) * 0.95) * kickV;
                 kickT += dt;
             }
-            if (clapT >= 0 && clapT < 0.4)
+            if (clapT >= 0 && clapT < 0.9)
             {
-                const double a = clapT < 0.03 ? (std::fmod (clapT, 0.0105) < 0.004 ? 1.0 : 0.25) : std::exp (-(clapT - 0.03) * 16.0);
+                const double a = clapT < 0.03 ? (std::fmod (clapT, 0.0105) < 0.004 ? 1.0 : 0.25) : std::exp (-(clapT - 0.03) * 7.0) * 0.55;
                 const float nz = noise();
-                clapBp1 += 0.35f * (nz - clapBp1);
-                clapBp2 += 0.08f * (clapBp1 - clapBp2);
-                clapOut = (float) ((clapBp1 - clapBp2) * a * 1.4) * clapV;
+                clapBp1 += 0.22f * (nz - clapBp1);
+                clapBp2 += 0.05f * (clapBp1 - clapBp2);
+                clapOut = (float) ((clapBp1 - clapBp2) * a * 1.3) * clapV;
                 drums += clapOut;
                 clapT += dt;
             }
@@ -137,88 +144,98 @@ namespace swtd::r3w1nd
             {
                 if (T < 0 || T > 0.6) return;
                 const float nz = noise();
-                hatLp += 0.6f * (nz - hatLp);
-                drums += (nz - hatLp) * (float) std::exp (-T * decay) * 0.35f * v;
+                hatLp += 0.7f * (nz - hatLp);
+                drums += (nz - hatLp) * (float) std::exp (-T * decay) * 0.3f * v;
                 T += dt;
             };
-            hat (hatT, hatV, 55.0);
-            hat (ohatT, ohatV, 11.0);
-            o[2] = (float) std::tanh (drums * 1.2 * (0.7 + 0.3 * sec.energy)) * 0.72f;
+            hat (hatT, hatV, 70.0);
+            hat (ohatT, ohatV, 14.0);
+            o[2] = (float) std::tanh (drums * 1.1 * (0.75 + 0.25 * sec.energy)) * 0.72f;
 
-            // --- Digitakt: rim and shaker
+            // --- Digitakt: rim and a soft shaker
             float perc = 0.0f;
-            if (rimT >= 0 && rimT < 0.08) { perc += (float) (std::sin (rimT * 6.283185307 * 1750.0) * std::exp (-rimT * 70.0) * 0.5) * rimV; rimT += dt; }
+            if (rimT >= 0 && rimT < 0.08) { perc += (float) (std::sin (rimT * 6.283185307 * 1250.0) * std::exp (-rimT * 60.0) * 0.4) * rimV; rimT += dt; }
             shakT += dt;
             if (sec.perc && shakT >= 0 && shakT < 0.12)
             {
                 const float nz = noise();
-                shakLp += 0.45f * (nz - shakLp);
-                perc += (nz - shakLp) * (float) (std::sin (std::min (shakT * 40.0, 3.14159)) * std::exp (-shakT * 25.0) * 0.28) * shakV;
+                shakLp += 0.4f * (nz - shakLp);
+                perc += (nz - shakLp) * (float) (std::sin (std::min (shakT * 40.0, 3.14159)) * std::exp (-shakT * 28.0) * 0.22) * shakV;
             }
             o[4] = perc;
 
-            // --- Sub 37: saw through a sweeping low-pass
+            // --- Sub 37: sine sub with a little saw, low and round
             float bass = 0.0f;
-            if (bassT >= 0 && bassT < 0.5)
+            if (bassT >= 0 && bassT < 0.4)
             {
                 bassPh += mtof (bassNote) * dt;
-                const float saw = (float) (2.0 * (bassPh - std::floor (bassPh)) - 1.0);
-                const float cut = (float) (0.02 + 0.22 * std::exp (-bassT * 16.0));
+                const double ph = bassPh - std::floor (bassPh);
+                const float saw = (float) (2.0 * ph - 1.0);
+                const float sine = (float) std::sin (ph * 6.283185307);
+                const float cut = (float) (0.012 + 0.05 * std::exp (-bassT * 22.0));
                 bassLp1 += cut * (saw - bassLp1);
                 bassLp2 += cut * (bassLp1 - bassLp2);
-                bass = (float) std::tanh (bassLp2 * 2.2) * (float) std::min (1.0, bassT * 400.0) * (float) std::exp (-bassT * 3.5) * 0.55f * bassV;
+                const float env = (float) std::min (1.0, bassT * 300.0) * (float) std::exp (-bassT * 7.0);
+                bass = (sine * 0.75f + (float) std::tanh (bassLp2 * 3.0) * 0.45f) * env * 0.85f * bassV;
                 bassT += dt;
             }
             o[3] = bass;
 
-            // --- Juno-106: four detuned saws per side, slow filter, slow swell
-            const double padTarget = sec.pad ? (barInSong >= 72 && barInSong < 76 ? 1.0 : 0.6) : 0.0;
-            padAmp += (padTarget - padAmp) * (1.0 / (sr * 0.8));
+            // --- Juno-106: a wide, dark minor-ninth pad, slowly breathing
+            const double padTarget = sec.pad ? (barInSong >= 72 && barInSong < 76 ? 1.0 : 0.65) : 0.0;
+            padAmp += (padTarget - padAmp) * (1.0 / (sr * 1.6));
             float padL = 0.0f, padR = 0.0f;
-            for (int v = 0; v < 4; ++v)
+            for (int v = 0; v < 5; ++v)
             {
-                const double f = mtof (chord[v] + key);
-                padPhL[(size_t) v] += f * 1.0031 * dt;
-                padPhR[(size_t) v] += f * 0.9968 * dt;
+                const double f = mtof (chord[v] + key - 12 * (v == 0 ? 1 : 0));
+                padPhL[(size_t) v] += f * 1.0024 * dt;
+                padPhR[(size_t) v] += f * 0.9977 * dt;
                 padL += (float) (2.0 * (padPhL[(size_t) v] - std::floor (padPhL[(size_t) v])) - 1.0);
                 padR += (float) (2.0 * (padPhR[(size_t) v] - std::floor (padPhR[(size_t) v])) - 1.0);
             }
-            const float pc = (float) (0.025 + 0.02 * std::sin (t * 0.31) + 0.01 * sec.energy);
+            const float pc = (float) (0.010 + 0.007 * std::sin (t * 0.19) + 0.004 * sec.energy);
             padLpL += pc * (padL - padLpL);
             padLpR += pc * (padR - padLpR);
-            o[0] = padLpL * 0.11f * (float) padAmp;
-            o[1] = padLpR * 0.11f * (float) padAmp;
+            padLp2L += pc * (padLpL - padLp2L);
+            padLp2R += pc * (padLpR - padLp2R);
+            o[0] = padLp2L * 0.24f * (float) padAmp;
+            o[1] = padLp2R * 0.24f * (float) padAmp;
 
-            // --- FM-1: two-operator bell arpeggio
-            float lead = 0.0f;
-            if (leadT >= 0 && leadT < 0.6)
+            // --- FM-1: the dub chord stab, short and filtered
+            float stab = 0.0f;
+            if (leadT >= 0 && leadT < 0.35)
             {
-                const double f = mtof (leadNote);
-                leadPh += f * dt;
-                leadMod += f * 2.0 * dt;
-                const double idx = 2.6 * std::exp (-leadT * 9.0);
-                lead = (float) (std::sin (leadPh * 6.283185307 + idx * std::sin (leadMod * 6.283185307)) * std::exp (-leadT * 6.0) * 0.32) * leadV;
+                float sum = 0.0f;
+                for (int v = 0; v < 4; ++v)
+                {
+                    stabPh[(size_t) v] += mtof (chords[stabChord][v] + stabRoot) * dt;
+                    sum += (float) (2.0 * (stabPh[(size_t) v] - std::floor (stabPh[(size_t) v])) - 1.0);
+                }
+                const float cut = (float) (0.02 + 0.12 * std::exp (-leadT * 30.0));
+                stabLp1 += cut * (sum - stabLp1);
+                stabLp2 += cut * (stabLp1 - stabLp2);
+                stab = stabLp2 * (float) (std::exp (-leadT * 14.0) * 0.28) * leadV;
                 leadT += dt;
             }
-            o[5] = lead;
+            o[5] = stab;
 
             // --- vocal mic: nobody sang, only its noise floor
             o[6] = noise() * 0.00025f;
 
-            // --- Space Echo: 3/16 delay with feedback, darker every round
+            // --- Space Echo: 3/16 delay, long feedback, darker every round – the dub space
             const size_t d = (size_t) (stepLen * 3.0 * sr);
             const size_t w = echoPos % echo.size(), r = (echoPos + echo.size() - d) % echo.size();
-            echoLp += 0.25f * (echo[r] - echoLp);
-            const float in = lead * 0.7f + clapOut * 0.25f;
-            echo[w] = in + echoLp * 0.48f;
+            echoLp += 0.12f * (echo[r] - echoLp);
+            const float in = stab * 1.1f + clapOut * 0.2f;
+            echo[w] = in + echoLp * 0.62f;
             ++echoPos;
-            o[7] = echoLp * 0.8f;
-            if (barInSong >= 72 && barInSong < 76)   // the riser before the drop, on the echo return
+            o[7] = echoLp * 0.9f;
+            if (barInSong >= 72 && barInSong < 76)   // the riser before the drop
             {
                 const double u = ((double) (barInSong - 72) * 16.0 + s16 + std::fmod (t, stepLen) / stepLen) / 64.0;
                 const float nz = noise();
-                riserLp += (float) (0.02 + 0.5 * u * u) * (nz - riserLp);
-                o[7] += riserLp * (float) (u * u * 0.5);
+                riserLp += (float) (0.02 + 0.4 * u * u) * (nz - riserLp);
+                o[7] += riserLp * (float) (u * u * 0.4);
             }
         }
 
@@ -228,9 +245,12 @@ namespace swtd::r3w1nd
         uint32_t seed = 41;
         double kickT = -1, clapT = -1, hatT = -1, ohatT = -1, rimT = -1, shakT = -1, bassT = -1, leadT = -1;
         float kickV = 0, clapV = 0, hatV = 0, ohatV = 0, rimV = 0, shakV = 0, bassV = 0, leadV = 0;
-        double kickPh = 0, bassPh = 0, leadPh = 0, leadMod = 0, padAmp = 0;
-        int bassNote = 45, leadNote = 69;
-        std::array<double, 4> padPhL {}, padPhR {};
+        double kickPh = 0, bassPh = 0, padAmp = 0;
+        int bassNote = 45;
+        std::array<double, 5> padPhL {}, padPhR {};
+        std::array<double, 4> stabPh {};
+        int stabRoot = 0, stabChord = 0;
+        float padLp2L = 0, padLp2R = 0, stabLp1 = 0, stabLp2 = 0;
         float riserLp = 0, clapBp1 = 0, clapBp2 = 0, clapOut = 0, hatLp = 0, shakLp = 0, bassLp1 = 0, bassLp2 = 0, padLpL = 0, padLpR = 0, echoLp = 0;
         std::vector<float> echo;
         size_t echoPos = 0;
