@@ -109,30 +109,40 @@ namespace swtd::r3w1nd
                 const int song = (int) (s / 165.0);
                 const bool playing = inSong < 150.0;
                 const double fade = playing ? juce::jmin (1.0, inSong / 2.0, (150.0 - inSong) / 3.0) : 0.0;
+                // Song form: intro builds up, verse, breakdown without drums, drop, outro.
+                const bool breakdown = inSong > 62.0 && inSong < 84.0;
+                const double build = inSong < 30.0 ? 0.35 + 0.65 * inSong / 30.0 : 1.0;
+                const double drop = inSong > 84.0 && inSong < 120.0 ? 1.15 : 1.0;
+                const double wobble = 0.8 + 0.2 * std::sin (s * 0.21 + song);
                 float* o = out + (size_t) f * 8;
-                // Pad (stereo): slow chord, swelling every 8 s.
+                // Pad (stereo): slow chord, swelling every 8 s, louder in the breakdown.
                 const double sw = 0.55 + 0.45 * std::sin (s * juce::MathConstants<double>::twoPi / 8.0);
                 const double base = 110.0 * std::pow (2.0, (song % 3) / 12.0);
                 double pad = 0;
                 for (double m : { 2.0, 2.52, 3.0, 4.0 }) pad += std::sin (s * juce::MathConstants<double>::twoPi * base * m);
-                o[0] = (float) (pad * 0.09 * sw * fade);
-                o[1] = (float) (pad * 0.085 * sw * fade * (0.9 + 0.1 * std::sin (s * 3.0)));
-                // Bass: two notes per beat at 120 BPM, plucked.
+                const double padGain = 0.06 * sw * fade * (breakdown ? 1.6 : build * wobble);
+                o[0] = (float) (pad * padGain);
+                o[1] = (float) (pad * padGain * (0.9 + 0.1 * std::sin (s * 3.0)));
+                // Bass: plucked notes with rests, quiet in the breakdown.
                 const double beat = std::fmod (s, 0.25);
-                o[2] = (float) (std::sin (s * juce::MathConstants<double>::twoPi * base * 0.5) * std::exp (-beat * 9.0) * 0.5 * fade);
-                // Drums: kick on the beat, hats in between, a louder fill every 8 bars.
+                const bool rest = std::fmod (s, 2.0) > 1.5;
+                o[2] = (float) (std::sin (s * juce::MathConstants<double>::twoPi * base * 0.5) * std::exp (-beat * 9.0) * 0.45 * fade
+                                * (rest ? 0.15 : 1.0) * (breakdown ? 0.12 : build * drop));
+                // Drums: kick on the beat, hats in between, a fill every 8 bars, nothing in the breakdown.
                 const double kb = std::fmod (s, 0.5);
-                const double fill = std::fmod (s, 16.0) > 15.0 ? 1.25 : 0.85;
+                const double fill = std::fmod (s, 16.0) > 15.0 ? 1.2 : 0.8;
                 double drum = std::sin (juce::MathConstants<double>::twoPi * (50.0 + 120.0 * std::exp (-kb * 30.0)) * kb) * std::exp (-kb * 7.0) * 0.6;
                 const double hb = std::fmod (s + 0.25, 0.5);
                 drum += (noise.nextFloat() * 2.0 - 1.0) * std::exp (-hb * 40.0) * 0.18;
-                o[3] = (float) juce::jlimit (-1.0, 1.0, drum * fade * fill);
+                o[3] = (float) juce::jlimit (-1.0, 1.0, drum * fade * fill * (breakdown ? 0.0 : (inSong < 15.0 ? 0.0 : build * drop)));
                 // Input 5: nothing plugged in.
                 o[4] = 0.0f;
                 // Lead: only in the second half of every other song.
-                const bool lead = song % 2 == 1 && inSong > 70.0;
-                o[5] = lead ? (float) (std::sin (s * juce::MathConstants<double>::twoPi * base * 4.0 * (1.0 + 0.003 * std::sin (s * 30.0)))
-                                       * (0.4 + 0.3 * std::sin (s * 1.7)) * fade) : 0.0f;
+                // Lead: phrases of four bars with breaths in between, only in some songs.
+                const bool lead = song % 2 == 1 && inSong > 40.0 && std::fmod (inSong, 8.0) < 5.5;
+                const double note = std::fmod (s, 0.375);
+                o[5] = lead ? (float) (std::sin (s * juce::MathConstants<double>::twoPi * base * (4.0 + std::floor (std::fmod (s * 2.67, 4.0)) * 0.5))
+                                       * (0.25 + 0.35 * std::exp (-note * 4.0)) * fade * wobble) : 0.0f;
                 // FX return: quiet hiss, louder during songs.
                 o[6] = (float) ((noise.nextFloat() * 2.0 - 1.0) * (0.004 + 0.03 * fade));
                 o[7] = (float) ((noise.nextFloat() * 2.0 - 1.0) * (0.004 + 0.028 * fade));

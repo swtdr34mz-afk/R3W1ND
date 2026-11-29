@@ -4,7 +4,7 @@
 
 - **Always recording:** every input onto a tape on your disk, 10, 20, 30 or 60 minutes long.
 - **SAVE:** the last 2, 5, 10 minutes or the whole tape, or a stretch you drag across. One 24-bit WAV per instrument, all lined up.
-- **Silent inputs left out**, names on masking tape, stereo pairs, inputs you can switch off.
+- **Silent inputs left out**, your own names for every input, stereo pairs, inputs you can switch off.
 - **MIDI SAVE:** a pad, key or footswitch presses SAVE for you.
 - **With BR41NROD:** the MIDI of the same moment lands in the same folder.
 - **Old tape found:** after quitting or a crash, the last tape can still be saved.

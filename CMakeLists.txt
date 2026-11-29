@@ -63,15 +63,12 @@ juce_add_gui_app (R3W1ND
 target_sources (R3W1ND PRIVATE
     app/Main.cpp
     app/Lang.cpp
-    app/Look.cpp
+    app/Style.cpp
     app/Engine.cpp
     app/Lanes.cpp
-    app/FrontPanel.cpp
     app/MainComponent.cpp)
 
-juce_add_binary_data (R3W1ND_Fonts SOURCES fonts/AnonymousPro-Bold.ttf fonts/FiraSans-Bold.ttf)
-
-target_include_directories (R3W1ND PRIVATE app)
+target_include_directories (R3W1ND PRIVATE app swtd-core)
 
 target_compile_definitions (R3W1ND PRIVATE
     JUCE_WEB_BROWSER=0
@@ -94,7 +91,6 @@ endif()
 target_link_libraries (R3W1ND
     PRIVATE
         r3w1nd_core
-        R3W1ND_Fonts
         juce::juce_audio_basics
         juce::juce_audio_devices
         juce::juce_audio_utils

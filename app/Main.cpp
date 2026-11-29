@@ -14,15 +14,15 @@ namespace swtd::r3w1nd
     {
     public:
         MainWindow (const juce::String& name, Engine& e, juce::PropertiesFile& s)
-            : DocumentWindow (name, col::deck, DocumentWindow::allButtons), engine (e), settings (s)
+            : DocumentWindow (name, swtd::colours::background, DocumentWindow::allButtons), engine (e), settings (s)
         {
             setUsingNativeTitleBar (true);
             buildContent();
             setResizable (true, true);
-            setResizeLimits (1100, 700, 10000, 10000);
+            setResizeLimits (1180, 800, 10000, 10000);
             const auto saved = settings.getValue ("windowState");
             if (saved.isEmpty() || ! restoreWindowStateFromString (saved))
-                centreWithSize (1320, 860);
+                centreWithSize (1320, 880);
             setVisible (true);
         }
 

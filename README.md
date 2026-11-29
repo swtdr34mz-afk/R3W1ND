@@ -20,34 +20,34 @@ Spoken "rewind". Free, offline, no account, no tracking. Windows 10/11, macOS 11
   *Documents/R3W1ND Recordings/<date>/<time> Take 01/* with one 24-bit WAV per input, all starting at the
   same moment: drop them into your DAW at bar 1 and they line up. `R3W1ND Take.txt` lists times, interface and levels.
 - **Pressed again:** if you press SAVE again later, the same take grows instead of making a second,
-  overlapping one. The take is marked on the tape with a white grease-pencil line.
+  overlapping one. Saved takes are marked amber on the tape and listed under *TAKES* (click one to open its folder).
 - **Silent inputs are left out** (*SKIP SILENT*): only the instruments that were actually played end up in the folder.
-- **Names and stereo:** click a name on the masking tape: rename it, take a name from your BR41NROD rig,
+- **Names and stereo:** click a name left of the tape: rename it, take a name from your BR41NROD rig,
   join two inputs into one stereo file, or switch an input off.
-- **Hands-free:** *MIDI SAVE → LEARN*, then press a pad, a key or a footswitch: from now on it presses SAVE.
+- **Hands-free:** *OPTIONS → MIDI save → Learn*, then press a pad, a key or a footswitch: from now on it presses SAVE.
   Footswitches count once per press. Shift-click on LEARN removes it.
-- **Show blackbox with BR41NROD:** with *+ MIDI* on, every MIDI file that BR41NROD's show recorder wrote
+- **Show blackbox with BR41NROD:** with *Add BR41NROD MIDI* on, every MIDI file that BR41NROD's show recorder wrote
   during the take is copied into the take's folder (*MIDI (BR41NROD)*). Audio and notes of the same moment, together.
 - **Old tape found:** when you quit (or the computer crashes) the tape stays on disk. The next time R3W1ND starts,
-  a note on the tape offers to save it. Changing the tape length or the interface works the same way: the old
+  a banner above the tape offers to save it. Changing the tape length or the interface works the same way: the old
   tape is kept until you save or throw it away.
 - **Tape length:** 10, 20, 30 or 60 minutes. The disk space it needs is reserved right away
   (8 inputs at 48 kHz: about 70 MB per minute), so a full disk shows up before the show, not during it.
   R3W1ND always leaves 2 GB free.
 
-## The machine
+## The window
 
-Top: the reels turn while R3W1ND records, the counter shows how much is on the tape, the VU meter the loudest
-input, the DISK gauge how full your disk is. Middle: the multitrack tape, one lane per input, the newest sound
-at the head on the right, clock times above it. Bottom: the keys.
+Same layout as BR41NROD. Header: how much is on the tape, inputs, free disk space, REC. Left: the tape, one lane per
+input, the newest sound at *NOW* on the right, clock times above it; hover to see the time, drag to select.
+Right: the amber **SAVE** key with *HOW MUCH*, the turning reels with the tape length, your takes, and the options.
 
 ## Languages
 
-English and Russian (Русский): *EN / RU* key. On first start R3W1ND follows the language of your computer.
+English and Russian (Русский): *Menu → Language*. On first start R3W1ND follows the language of your computer.
 
 ## Install
 
-- **Windows:** unzip, start `R3W1ND.exe`. SmartScreen: *More info* → *Run anyway*. In *INTERFACE* choose your
+- **Windows:** unzip, start `R3W1ND.exe`. SmartScreen: *More info* → *Run anyway*. In *Menu → Audio interface* choose your
   interface; with *Windows Audio (Exclusive Mode)* most interfaces show all their inputs.
 - **macOS:** unzip, move `R3W1ND.app` to *Applications*, double-click. macOS asks for the microphone: that means
   the inputs of your interface. macOS 15: when it says it cannot check the app, open *System Settings → Privacy &
