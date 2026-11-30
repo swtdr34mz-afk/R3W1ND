@@ -144,6 +144,7 @@ jobs:
         if: env.WEBHOOK != ''
         shell: bash
         run: |
+          awk '/^## New in/{n++} n==1' RELEASE_NOTES.md | grep -q 'no-announce' && { echo 'release notes say no announcement'; exit 0; }
           NEW=$(awk '/^## New in/{on=1; next} /^## /{on=0} on' RELEASE_NOTES.md | sed '/^[[:space:]]*$/d')
           MSG=$(printf '**R3W1ND %s is out** – the free loop recorder that never misses the best jam (Windows, macOS, Linux).\n\n%s\n\n**Download:** https://github.com/%s/releases/tag/v%s' \
                 "$VERSION" "$NEW" "$GITHUB_REPOSITORY" "$VERSION")
