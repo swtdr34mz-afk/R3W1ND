@@ -42,6 +42,7 @@ input, the newest sound at *NOW* on the right, clock times above it; hover to se
 **Zoom** with the mouse wheel (or + / −, 0 = whole tape) down to 30 seconds; **Shift + wheel** (or sideways on a
 trackpad) goes back in time, *NOW ▸* jumps back to the live end.
 Right: the amber **SAVE** key with *HOW MUCH*, the turning reels with the tape length, your takes, and the options.
+**PHONE** in the header: scan the QR code with your phone (same Wi-Fi) and press SAVE from the phone.
 
 ## Languages
 

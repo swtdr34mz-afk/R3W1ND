@@ -251,6 +251,7 @@ namespace swtd::r3w1nd
         addAndMakeVisible (folderButton);
         addAndMakeVisible (menuButton);
 
+        setupRemote();
         saveKey.onClick = [this] { save(); };
         saveKey.setTooltip (TR ("Keeps the last minutes of every input as WAV files. Keys: S or space."));
 
@@ -348,6 +349,21 @@ namespace swtd::r3w1nd
         setLookAndFeel (nullptr);
     }
 
+    void MainComponent::setupRemote()
+    {
+        using K = swtd::remote::Kind;
+        remote.addAction ("save", TR ("Save"), "R3W1ND", [this] { if (! engine.isSaving()) save(); }, K::pad);
+        remote.setLitGetter ("save", [this] { return engine.isSaving(); });
+        remote.addValue ("range", TR ("How much"), "R3W1ND", K::choice,
+                         [this] { return (float) range.getSelected() / 3.0f; },
+                         [this] (float v) { range.setSelected (juce::jlimit (0, 3, juce::roundToInt (v * 3.0f)), true); },
+                         {}, { "2:00", "5:00", "10:00", TR ("All") });
+        remote.setStatusGetter ([this] { return saveLine; });
+        phoneButton = remote.makeButton (swtd::colours::text, swtd::colours::key);
+        addAndMakeVisible (*phoneButton);
+        remote.start();
+    }
+
     double MainComponent::rangeSeconds() const { return ranges[range.getSelected()] * 60.0; }
 
     void MainComponent::save()
@@ -386,6 +402,8 @@ namespace swtd::r3w1nd
         // Header cells.
         auto h = headerArea.reduced (16, 17);
         menuButton.setBounds (h.removeFromRight (76));
+        h.removeFromRight (10);
+        if (phoneButton != nullptr) phoneButton->setBounds (h.removeFromRight (90).reduced (0, 3));
         h.removeFromRight (10);
         recBox = h.removeFromRight (132);
         auto boxes = headerArea.withTrimmedLeft (240).withTrimmedRight (240);
@@ -626,6 +644,7 @@ namespace swtd::r3w1nd
             sub = TR ("last") + " " + mmss (r > 0 ? juce::jmin (r, held) : held) + dot + TRN (ins, "{0} input", "{0} inputs");
         }
         saveKey.setLines (upper (TR ("Save")), sub);
+        saveLine = sub;
         saveKey.setProgress (engine.isSaving() ? engine.saveProgress() : -1.0f);
         saveKey.tick();
         learnButton.setToggleState (engine.isLearning(), juce::dontSendNotification);

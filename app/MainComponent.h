@@ -5,6 +5,7 @@
 #include "Engine.h"
 #include "Lanes.h"
 #include "Style.h"
+#include "SwtdRemote.h"
 
 namespace swtd::r3w1nd
 {
@@ -71,6 +72,12 @@ namespace swtd::r3w1nd
         Segmented range { {} }, length { {} };
         SwitchRow skipRow, midiRow;
         juce::TextButton learnButton, folderButton, menuButton;
+
+        // Phone remote: SAVE and how much it keeps, from a phone over Wi-Fi.
+        swtd::remote::Remote remote { "R3W1ND", acc::accent };
+        std::unique_ptr<juce::Component> phoneButton;
+        juce::String saveLine;   // what SAVE will do (shown on the phone too)
+        void setupRemote();
 
         juce::Rectangle<int> headerArea, tapeCard, saveCard, reelCard, takesCard, optionsCard, statusArea, reelsArea, diskArea, triggerArea, howMuchArea;
         juce::Rectangle<int> onTapeBox, inputsBox, diskBox, recBox;
