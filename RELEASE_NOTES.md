@@ -1,5 +1,10 @@
 **R3W1ND records every input of your interface all the time and keeps the last 10 to 60 minutes. Press SAVE when it was good.** Free, offline, no account, no tracking.
 
+## New in 1.1.1
+
+- **Menus that behave:** a click outside an open menu now only closes it - it no longer opens the next menu, starts a selection or presses a key underneath. Thanks to dreamsaremaps for the report.
+- **Nicer menus:** bigger rows, clear check marks for what is switched on, the same amber highlight as the rest of R3W1ND.
+
 ## New in 1.1.0
 
 - **Phone remote:** click **PHONE** at the top, switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets a big **SAVE** pad, *how much* to keep and what SAVE will write - so the best jam is saved even when you are across the room. Nothing to install on the phone; *New link* makes old QR codes stop working.

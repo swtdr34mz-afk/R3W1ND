@@ -480,8 +480,102 @@ namespace swtd::r3w1nd
 
     void Look::drawPopupMenuBackground (juce::Graphics& g, int w, int h)
     {
-        g.fillAll (panelTop);
+        const auto r = juce::Rectangle<float> (0.0f, 0.0f, (float) w, (float) h);
+        g.setGradientFill (juce::ColourGradient (panelTop.brighter (0.04f), 0, 0, panel, 0, (float) h, false));
+        g.fillAll();
+        drawGrain (g, r, 0.04f);
         g.setColour (borderHi);
-        g.drawRect (0, 0, w, h);
+        g.drawRect (r, 1.0f);
+        g.setColour (juce::Colours::white.withAlpha (0.05f));
+        g.drawHorizontalLine (1, 1.0f, (float) w - 1.0f);
+    }
+
+    juce::Font Look::getPopupMenuFont() { return fonts::ui (14.5f); }
+
+    void Look::getIdealPopupMenuItemSize (const juce::String& txt, bool isSeparator, int, int& idealWidth, int& idealHeight)
+    {
+        if (isSeparator) { idealWidth = 60; idealHeight = 11; return; }
+        idealHeight = 32;
+        idealWidth = (int) juce::GlyphArrangement::getStringWidth (getPopupMenuFont(), txt) + 74;
+    }
+
+    void Look::drawPopupMenuSectionHeader (juce::Graphics& g, const juce::Rectangle<int>& area, const juce::String& name)
+    {
+        swtd::drawLabel (g, name, area.withTrimmedLeft (14).withTrimmedTop (6), juce::Justification::centredLeft, label);
+    }
+
+    void Look::drawPopupMenuItem (juce::Graphics& g, const juce::Rectangle<int>& area, bool isSeparator, bool isActive,
+                                  bool isHighlighted, bool isTicked, bool hasSubMenu, const juce::String& txt,
+                                  const juce::String& shortcut, const juce::Drawable*, const juce::Colour* textColour)
+    {
+        auto r = area.toFloat();
+        if (isSeparator)
+        {
+            g.setColour (border);
+            g.fillRect (r.reduced (12.0f, 0.0f).withSizeKeepingCentre (r.getWidth() - 24.0f, 1.0f));
+            return;
+        }
+        auto row = r.reduced (5.0f, 2.0f);
+        if (isHighlighted && isActive)
+        {
+            g.setColour (acc::well);
+            g.fillRoundedRectangle (row, 5.0f);
+            g.setColour (acc::edge);
+            g.drawRoundedRectangle (row.reduced (0.5f), 5.0f, 1.0f);
+        }
+        // Left: a check mark for what is switched on.
+        auto tick = row.removeFromLeft (30.0f);
+        if (isTicked)
+        {
+            const auto c = tick.getCentre();
+            juce::Path p;
+            p.startNewSubPath (c.x - 5.0f, c.y + 0.5f);
+            p.lineTo (c.x - 1.5f, c.y + 4.0f);
+            p.lineTo (c.x + 5.5f, c.y - 4.5f);
+            g.setColour (isActive ? acc::accent : textOff);
+            g.strokePath (p, juce::PathStrokeType (2.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
+        if (hasSubMenu)
+        {
+            auto arrow = row.removeFromRight (20.0f);
+            const auto c = arrow.getCentre();
+            juce::Path p;
+            p.startNewSubPath (c.x - 2.5f, c.y - 5.0f);
+            p.lineTo (c.x + 2.5f, c.y);
+            p.lineTo (c.x - 2.5f, c.y + 5.0f);
+            g.setColour (isHighlighted ? acc::soft : textMuted);
+            g.strokePath (p, juce::PathStrokeType (1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+        }
+        if (shortcut.isNotEmpty())
+        {
+            g.setColour (textOff);
+            g.setFont (fonts::mono (12.0f));
+            g.drawText (shortcut, row.removeFromRight (90.0f), juce::Justification::centredRight);
+        }
+        auto col = textColour != nullptr ? *textColour : (isHighlighted ? acc::soft : text);
+        if (! isActive) col = textOff;
+        g.setColour (col);
+        g.setFont (getPopupMenuFont());
+        g.drawFittedText (txt, row.toNearestInt(), juce::Justification::centredLeft, 1, 0.9f);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Menus that close cleanly
+
+    void showMenu (juce::PopupMenu& m, juce::Component& owner, juce::PopupMenu::Options options, std::function<void (int)> done)
+    {
+        // JUCE lets the click that closes a menu fall through to whatever lies underneath - except on the
+        // component the menu belongs to: there the click only closes it. So the menu belongs to the whole
+        // window, and is placed where it was asked for.
+        auto area = options.getTargetScreenArea();
+        if (area.isEmpty())
+            area = options.getTargetComponent() != nullptr ? options.getTargetComponent()->getScreenBounds() : owner.getScreenBounds();
+        auto* top = owner.getTopLevelComponent();
+        options = options.withTargetComponent (top != nullptr ? top : &owner)
+                         .withTargetScreenArea (area)
+                         .withMinimumWidth (juce::jmax (220, options.getMinimumWidth()))
+                         .withStandardItemHeight (32);
+        m.setLookAndFeel (&owner.getLookAndFeel());
+        m.showMenuAsync (options, [done = std::move (done)] (int result) { if (done) done (result); });
     }
 }

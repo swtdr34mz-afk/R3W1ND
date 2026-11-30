@@ -734,7 +734,7 @@ namespace swtd::r3w1nd
                 if (onLanguageChanged) juce::MessageManager::callAsync ([cb = onLanguageChanged] { cb(); });
             });
         m.addSubMenu (juce::String::fromUTF8 ("Language / Язык"), langs);
-        m.showMenuAsync (juce::PopupMenu::Options().withTargetComponent (menuButton));
+        swtd::r3w1nd::showMenu (m, menuButton, juce::PopupMenu::Options().withTargetComponent (menuButton));
     }
 
     void MainComponent::showInterfaceDialog()
