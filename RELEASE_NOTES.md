@@ -1,5 +1,10 @@
 **R3W1ND records every input of your interface all the time and keeps the last 10 to 60 minutes. Press SAVE when it was good.** Free, offline, no account, no tracking.
 
+## New in 1.1.2
+<!-- no-announce -->
+
+- Fix: the phone remote connects at once - a phone browser's spare connections no longer hold it up, so no more scanning the QR code twice. The PHONE panel now says that Windows and the phone each ask once about network access.
+
 ## New in 1.1.1
 
 - **Menus that behave:** a click outside an open menu now only closes it - it no longer opens the next menu, starts a selection or presses a key underneath. Thanks to dreamsaremaps for the report.

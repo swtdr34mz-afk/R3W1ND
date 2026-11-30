@@ -4,7 +4,7 @@ cmake_minimum_required (VERSION 3.22)
 # own macOS version becomes the minimum.
 set (CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
-project (R3W1ND VERSION 1.1.1 LANGUAGES C CXX)
+project (R3W1ND VERSION 1.1.2 LANGUAGES C CXX)
 
 set (CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
