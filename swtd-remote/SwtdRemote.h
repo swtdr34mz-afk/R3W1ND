@@ -70,10 +70,15 @@ namespace swtd::remote
         std::function<void()> onChange; // on / off / phones changed (message thread)
 
         // ---- the editor's part: a small "PHONE" button that opens the panel with the QR code.
-        // The button takes its colours from the colours given here (defaults suit a dark panel).
+        // hardware: a moulded key with an LED (photoreal panels). flat: a plain rounded key (flat UIs).
+        // lamp: only a square lamp and the word, like a status lamp in a header (fill = the unlit lamp).
+        // font: the panel's own font (left out: a bold sans that fits the height).
+        enum class Style { hardware, flat, lamp };
         std::unique_ptr<juce::Component> makeButton (juce::Colour text = juce::Colour (0xffd8dde2),
-                                                     juce::Colour fill = juce::Colour (0xff15181b));
+                                                     juce::Colour fill = juce::Colour (0xff15181b),
+                                                     Style style = Style::hardware, juce::Font font = juce::Font (juce::FontOptions (1.0f)));
         void showPanel (juce::Component& anchor);
+        void showPanel (juce::Component& parent, juce::Rectangle<int> areaInParent);   // for a key the panel draws itself
 
         // the JSON the phone polls / the layout it builds itself from (public for the tests)
         juce::String layoutJson() const;
