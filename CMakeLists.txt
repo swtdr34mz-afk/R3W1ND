@@ -4,7 +4,7 @@ cmake_minimum_required (VERSION 3.22)
 # own macOS version becomes the minimum.
 set (CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Minimum macOS version")
 
-project (R3W1ND VERSION 1.0.0 LANGUAGES C CXX)
+project (R3W1ND VERSION 1.1.0 LANGUAGES C CXX)
 
 set (CMAKE_CXX_STANDARD 20)
 set (CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -58,17 +58,19 @@ juce_add_gui_app (R3W1ND
     MICROPHONE_PERMISSION_ENABLED TRUE
     MICROPHONE_PERMISSION_TEXT "R3W1ND records the inputs of your audio interface (macOS calls every input a microphone)."
     NEEDS_CURL FALSE
-    NEEDS_WEB_BROWSER FALSE)
+    NEEDS_WEB_BROWSER FALSE
+    PLIST_TO_MERGE "<plist><dict><key>NSLocalNetworkUsageDescription</key><string>The phone remote lets your phone press SAVE over your Wi-Fi.</string></dict></plist>")
 
 target_sources (R3W1ND PRIVATE
     app/Main.cpp
     app/Lang.cpp
     app/Style.cpp
+    swtd-remote/SwtdRemote.cpp
     app/Engine.cpp
     app/Lanes.cpp
     app/MainComponent.cpp)
 
-target_include_directories (R3W1ND PRIVATE app swtd-core)
+target_include_directories (R3W1ND PRIVATE app swtd-core swtd-remote)
 
 target_compile_definitions (R3W1ND PRIVATE
     JUCE_WEB_BROWSER=0

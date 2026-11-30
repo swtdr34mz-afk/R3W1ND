@@ -1,14 +1,10 @@
 **R3W1ND records every input of your interface all the time and keeps the last 10 to 60 minutes. Press SAVE when it was good.** Free, offline, no account, no tracking.
 
-## New in 1.0.0
+## New in 1.1.0
 
-- **Always recording:** every input onto a tape on your disk, 10, 20, 30 or 60 minutes long.
-- **SAVE:** the last 2, 5, 10 minutes or the whole tape, or a stretch you drag across. One 24-bit WAV per instrument, all lined up.
-- **Silent inputs left out**, your own names for every input, stereo pairs, inputs you can switch off.
-- **MIDI SAVE:** a pad, key or footswitch presses SAVE for you.
-- **With BR41NROD:** the MIDI of the same moment lands in the same folder.
-- **Old tape found:** after quitting or a crash, the last tape can still be saved.
-- English and Russian.
+- **Phone remote:** click **PHONE** at the top, switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets a big **SAVE** pad, *how much* to keep and what SAVE will write - so the best jam is saved even when you are across the room. Nothing to install on the phone; *New link* makes old QR codes stop working.
+- **Your own phone page:** tap **EDIT** on the phone to hide, move and rename the controls, pick knob or fader and make your own tabs. *DEFAULT* brings the original page back.
+- Windows may ask once about network access: allow it for private networks.
 
 ## Install
 
