@@ -1,5 +1,11 @@
 **R3W1ND records every input of your interface all the time and keeps the last 10 to 60 minutes. Press SAVE when it was good.** Free, offline, no account, no tracking.
 
+## New in 1.1.1
+
+- **Menus that behave:** a click outside an open menu now only closes it - it no longer opens the next menu, starts a selection or presses a key underneath. Thanks to dreamsaremaps for the report.
+- **Nicer menus:** bigger rows, clear check marks for what is switched on, the same amber highlight as the rest of R3W1ND.
+- **Mac installer:** `R3W1ND-1.1.1-macOS.pkg` - double-click, and R3W1ND is in *Applications*. No Terminal step any more.
+
 ## New in 1.1.0
 
 - **Phone remote:** click **PHONE** at the top, switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets a big **SAVE** pad, *how much* to keep and what SAVE will write - so the best jam is saved even when you are across the room. Nothing to install on the phone; *New link* makes old QR codes stop working.
@@ -9,7 +15,7 @@
 ## Install
 
 - **Windows:** unzip, start `R3W1ND.exe`. SmartScreen: *More info* → *Run anyway*.
-- **macOS:** unzip, move `R3W1ND.app` to *Applications*, double-click, allow the "microphone" (= your interface inputs). macOS 15: *System Settings → Privacy & Security* → *Open Anyway*. Still blocked? In *Terminal*: `xattr -cr /Applications/R3W1ND.app`
+- **macOS:** open `R3W1ND-…-macOS.pkg` and follow the installer, then start R3W1ND from *Applications* and allow the "microphone" (= your interface inputs). The first time, macOS may ask once: *System Settings → Privacy & Security* → *Open Anyway*. (The zip still works too.)
 - **Linux:** unpack and run `R3W1ND/R3W1ND`.
 
 Bugs and ideas: [Discord](https://discord.gg/38wPnGZb7) · Support: [Ko-fi](https://ko-fi.com/swtdr34mz)

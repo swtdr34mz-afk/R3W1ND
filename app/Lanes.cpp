@@ -606,6 +606,6 @@ namespace swtd::r3w1nd
             t2.skip = ! t2.skip;
             engine.setTrack (i, t2);
         });
-        m.showMenuAsync (juce::PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (row.area.withX (0.0f).withWidth (nameW).toNearestInt())));
+        showMenu (m, *this, juce::PopupMenu::Options().withTargetScreenArea (localAreaToGlobal (row.area.withX (0.0f).withWidth (nameW).toNearestInt())));
     }
 }

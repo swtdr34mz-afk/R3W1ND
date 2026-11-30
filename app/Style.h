@@ -101,10 +101,24 @@ namespace swtd::r3w1nd
     };
 
     // Dark look for the menus and dialogs that come from JUCE itself.
+    // Opens a popup menu the way people expect: a click outside only closes it. That click never reaches
+    // what lies underneath (it would open the next menu, start a selection or press a key by accident).
+    // `options` may name a target component or screen area for the placement.
+    void showMenu (juce::PopupMenu&, juce::Component& owner, juce::PopupMenu::Options options = {},
+                   std::function<void (int)> done = {});
+
     class Look : public swtd::LookAndFeel
     {
     public:
         Look();
         void drawPopupMenuBackground (juce::Graphics&, int w, int h) override;
+        void drawPopupMenuItem (juce::Graphics&, const juce::Rectangle<int>& area, bool isSeparator, bool isActive,
+                                bool isHighlighted, bool isTicked, bool hasSubMenu, const juce::String& text,
+                                const juce::String& shortcutKeyText, const juce::Drawable* icon, const juce::Colour* textColour) override;
+        void drawPopupMenuSectionHeader (juce::Graphics&, const juce::Rectangle<int>& area, const juce::String& sectionName) override;
+        void getIdealPopupMenuItemSize (const juce::String& text, bool isSeparator, int standardMenuItemHeight,
+                                        int& idealWidth, int& idealHeight) override;
+        juce::Font getPopupMenuFont() override;
+        int getPopupMenuBorderSize() override { return 6; }
     };
 }
