@@ -43,6 +43,7 @@ input, the newest sound at *NOW* on the right, clock times above it; hover to se
 trackpad) goes back in time, *NOW ▸* jumps back to the live end.
 Right: the amber **SAVE** key with *HOW MUCH*, the turning reels with the tape length, your takes, and the options.
 **PHONE** in the header: scan the QR code with your phone (same Wi-Fi) and press SAVE from the phone.
+**EDIT** on the phone makes it your own page: hide controls, move and rename them, pick knob or fader and make your own tabs (saved on this computer; **DEFAULT** brings the original back).
 
 ## Languages
 

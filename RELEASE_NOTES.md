@@ -3,6 +3,7 @@
 ## New in 1.1.0
 
 - **Phone remote:** click **PHONE** at the top, switch it on and scan the QR code with your phone (same Wi-Fi). The phone gets a big **SAVE** pad, *how much* to keep and what SAVE will write - so the best jam is saved even when you are across the room. Nothing to install on the phone; *New link* makes old QR codes stop working.
+- **Your own phone page:** tap **EDIT** on the phone to hide, move and rename the controls, pick knob or fader and make your own tabs. *DEFAULT* brings the original page back.
 - Windows may ask once about network access: allow it for private networks.
 
 ## Install
