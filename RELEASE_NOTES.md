@@ -1,6 +1,9 @@
 **R3W1ND records every input of your interface all the time and keeps the last 10 to 60 minutes. Press SAVE when it was good.** Free, offline, no account, no tracking.
 
 ## Unreleased
+<!-- no-announce -->
+
+- **New look:** dark glass panels with glowing edges and lit dot-matrix headings, the same style as the other SWTD AUDIO tools. [minor]
 
 ## New in 1.1.3
 <!-- no-announce -->

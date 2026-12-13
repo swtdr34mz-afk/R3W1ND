@@ -424,13 +424,13 @@ namespace swtd::r3w1nd
         }
         g.setColour (juce::Colours::white.withAlpha (0.45f));
         g.drawHorizontalLine ((int) key.getY() + 1, key.getX() + 8, key.getRight() - 8);
-        g.setColour (juce::Colour (0xff3a2408).withAlpha (0.9f));
+        g.setColour (juce::Colour (0xff063a47).withAlpha (0.9f));
         g.drawRoundedRectangle (key.reduced (0.5f), 8.0f, 1.0f);
 
         // Icon: a small "rewind into the folder" mark – a down arrow into a tray.
         auto content = key.reduced (18.0f, 10.0f);
         auto icon = content.removeFromLeft (30.0f).withSizeKeepingCentre (26.0f, 26.0f);
-        const auto ink = juce::Colour (0xff1c1206);
+        const auto ink = juce::Colour (0xff05161b);
         juce::Path p;
         p.startNewSubPath (icon.getCentreX(), icon.getY() + 2);
         p.lineTo (icon.getCentreX(), icon.getY() + 15);

@@ -12,14 +12,14 @@ namespace swtd::r3w1nd
 {
     namespace acc
     {
-        inline const juce::Colour accent { 0xffffb547 };   // amber
-        inline const juce::Colour soft   { 0xffffd28f };
-        inline const juce::Colour deep   { 0xffd9822b };
-        inline const juce::Colour well   { 0xff2a1e0f };
-        inline const juce::Colour edge   { 0xff6e4b18 };
+        inline const juce::Colour accent { 0xff00d4ff };   // the glass look's cyan
+        inline const juce::Colour soft   { 0xff9ff0ff };
+        inline const juce::Colour deep   { 0xff00a8cc };
+        inline const juce::Colour well   { 0xff0a2a33 };
+        inline const juce::Colour edge   { 0xff1e5866 };
         inline const juce::Colour tape   { 0xff7a4a26 };   // the oxide brown of the tape pack
-        inline const juce::Colour lane   { 0xff0c0b0a };   // lanes: a hint warmer than the panels
-        inline const juce::Colour rec    { 0xffff4d4d };
+        inline const juce::Colour lane   { 0xff0c0d11 };   // lanes: a hint warmer than the panels
+        inline const juce::Colour rec    { 0xffff5a4a };
     }
 
     using namespace swtd::colours;
