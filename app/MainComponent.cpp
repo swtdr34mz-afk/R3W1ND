@@ -565,7 +565,7 @@ namespace swtd::r3w1nd
         drawLabel (g, "SWTD AUDIO", topLine, juce::Justification::bottomLeft, swtd::colours::brand);
         g.setColour (text);
         g.setFont (fonts::ui (19.0f, true).withExtraKerningFactor (0.14f));
-        g.drawText ("R3W1ND", brand.withTrimmedBottom (6), juce::Justification::topLeft);
+        swtd::drawName (g, "R3W1ND", brand.withTrimmedBottom (6));
 
         const double held = v.sampleRate > 0 ? (double) juce::jmin (v.total, v.shownFrames) / v.sampleRate : 0.0;
         {
