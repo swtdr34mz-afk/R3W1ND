@@ -250,6 +250,7 @@ namespace swtd::r3w1nd
         addAndMakeVisible (learnButton);
         addAndMakeVisible (folderButton);
         addAndMakeVisible (menuButton);
+        addAndMakeVisible (kofi);
 
         setupRemote();
         saveKey.onClick = [this] { save(); };
@@ -406,6 +407,8 @@ namespace swtd::r3w1nd
         if (phoneButton != nullptr) phoneButton->setBounds (h.removeFromRight (90).reduced (0, 3));
         h.removeFromRight (10);
         recBox = h.removeFromRight (132);
+        h.removeFromRight (10);
+        kofi.setBounds (h.removeFromRight (26).withSizeKeepingCentre (26, 26));   // Ko-fi: in front of REC
         auto boxes = headerArea.withTrimmedLeft (240).withTrimmedRight (240);
         onTapeBox = boxes.removeFromLeft (230);
         inputsBox = boxes.removeFromLeft (190);
