@@ -5,6 +5,7 @@
 #include "Engine.h"
 #include "Lanes.h"
 #include "Style.h"
+#include "SwtdKofi.h"   /* (a copy of swtd-common's) */
 #include "SwtdRemote.h"
 
 namespace swtd::r3w1nd
@@ -72,6 +73,7 @@ namespace swtd::r3w1nd
         Segmented range { {} }, length { {} };
         SwitchRow skipRow, midiRow;
         juce::TextButton learnButton, folderButton, menuButton;
+        swtd::KofiButton kofi;
 
         // Phone remote: SAVE and how much it keeps, from a phone over Wi-Fi.
         swtd::remote::Remote remote { "R3W1ND", acc::accent };
