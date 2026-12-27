@@ -40,4 +40,4 @@
 - **macOS:** open `R3W1ND-…-macOS.pkg` and follow the installer, then start R3W1ND from *Applications* and allow the "microphone" (= your interface inputs). The first time, macOS may ask once: *System Settings → Privacy & Security* → *Open Anyway*. (The zip still works too.)
 - **Linux:** unpack and run `R3W1ND/R3W1ND`.
 
-Bugs and ideas: [Discord](https://discord.gg/38wPnGZb7) · Support: [Ko-fi](https://ko-fi.com/swtdr34mz)
+Bugs and ideas: [Discord](https://discord.gg/QEp8KqBcdG) · Support: [Ko-fi](https://ko-fi.com/swtdr34mz)
